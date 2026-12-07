@@ -91,6 +91,11 @@ function SidebarLabsPreview(props: {
             <>
               <div className="flex flex-col gap-0.5">
                 <MiniSectionHeader label={gt`Realms`} />
+                <div className="flex items-center justify-between rounded-md px-1.5 py-0.5 text-sidebar-muted-foreground">
+                  <span className="truncate">
+                    <T>All projects</T>
+                  </span>
+                </div>
                 <div className="flex items-center justify-between rounded-md bg-accent px-1.5 py-1 font-medium text-accent-foreground">
                   <span className="flex items-center gap-1.5 truncate">
                     <LayersIcon aria-hidden className="size-3 shrink-0" />
@@ -107,11 +112,6 @@ function SidebarLabsPreview(props: {
                   </span>
                   <span className="inline-flex items-center gap-1 text-3xs tabular-nums">
                     <span className="size-1.5 rounded-full bg-info" />2
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-md px-1.5 py-0.5 text-sidebar-muted-foreground">
-                  <span className="truncate">
-                    <T>All projects</T>
                   </span>
                 </div>
               </div>
