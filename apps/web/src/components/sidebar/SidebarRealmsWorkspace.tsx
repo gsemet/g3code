@@ -278,6 +278,44 @@ function SidebarRealmsSection(props: {
           className="h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]"
         >
           <ul className="flex flex-col gap-0.5 pb-1">
+            <li className="list-none">
+              <button
+                type="button"
+                data-testid="sidebar-realm-row:all"
+                aria-current={props.activeRealm === null ? "true" : undefined}
+                onClick={() => props.onSelectRealm(null)}
+                onDragOver={(event) => {
+                  if (!isDraggingProject || props.activeRealm === null) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  if (dropTargetKey !== "all") setDropTargetKey("all");
+                }}
+                onDragLeave={(event) => {
+                  if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+                  if (dropTargetKey === "all") setDropTargetKey(null);
+                }}
+                onDrop={(event) => {
+                  const payload = readRealmDragPayload(event, props.dragPayload);
+                  setDropTargetKey(null);
+                  if (payload?.kind !== "project" || props.activeRealm === null) return;
+                  event.preventDefault();
+                  props.onDropProjectOnRealm(payload.projectKey, null);
+                }}
+                className={cn(
+                  "flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs transition-colors outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  props.activeRealm === null
+                    ? "bg-sidebar-row-selected font-medium text-sidebar-foreground"
+                    : "text-sidebar-muted-foreground hover:text-sidebar-foreground",
+                  activeDropTarget === "all" &&
+                    "bg-sidebar-row-selected/80 ring-2 ring-inset ring-ring",
+                )}
+              >
+                <LayersIcon className="size-3.5 shrink-0 opacity-60" />
+                <span className="min-w-0 flex-1 truncate">
+                  <T>All projects</T>
+                </span>
+              </button>
+            </li>
             {props.realms.map((realm) => {
               const isActive = props.activeRealm?.id === realm.id;
               const activity = isActive ? undefined : props.activityByRealmId.get(realm.id);
@@ -352,44 +390,6 @@ function SidebarRealmsSection(props: {
                 </li>
               );
             })}
-            <li className="list-none">
-              <button
-                type="button"
-                data-testid="sidebar-realm-row:all"
-                aria-current={props.activeRealm === null ? "true" : undefined}
-                onClick={() => props.onSelectRealm(null)}
-                onDragOver={(event) => {
-                  if (!isDraggingProject || props.activeRealm === null) return;
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  if (dropTargetKey !== "all") setDropTargetKey("all");
-                }}
-                onDragLeave={(event) => {
-                  if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-                  if (dropTargetKey === "all") setDropTargetKey(null);
-                }}
-                onDrop={(event) => {
-                  const payload = readRealmDragPayload(event, props.dragPayload);
-                  setDropTargetKey(null);
-                  if (payload?.kind !== "project" || props.activeRealm === null) return;
-                  event.preventDefault();
-                  props.onDropProjectOnRealm(payload.projectKey, null);
-                }}
-                className={cn(
-                  "flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs transition-colors outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  props.activeRealm === null
-                    ? "bg-sidebar-row-selected font-medium text-sidebar-foreground"
-                    : "text-sidebar-muted-foreground hover:text-sidebar-foreground",
-                  activeDropTarget === "all" &&
-                    "bg-sidebar-row-selected/80 ring-2 ring-inset ring-ring",
-                )}
-              >
-                <LayersIcon className="size-3.5 shrink-0 opacity-60" />
-                <span className="min-w-0 flex-1 truncate">
-                  <T>All projects</T>
-                </span>
-              </button>
-            </li>
           </ul>
         </ScrollArea>
       ) : null}
@@ -1553,7 +1553,7 @@ export function SidebarRealmsTopStrip(props: {
 
   return (
     <>
-      <div className={cn("mt-1 flex flex-col", !collapsed && "max-h-32")}>
+      <div className={cn("mt-1 flex flex-col", !collapsed && "max-h-44")}>
         <SidebarRealmsSection
           realms={switcher.realms}
           activeRealm={switcher.activeRealm}
@@ -1987,7 +1987,7 @@ export function SidebarRealmsWorkspace(props: {
               }
               className={cn(
                 "flex min-h-0 shrink-0 flex-col px-2",
-                !realmsCollapsed && !realmPaneHeights["realms"] && "max-h-32",
+                !realmsCollapsed && !realmPaneHeights["realms"] && "max-h-44",
               )}
             >
               <SidebarRealmsSection
