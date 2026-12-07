@@ -7,6 +7,9 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "popout"
+  | "show-in-folders"
+  | "move-to-folder"
+  | `move-to-folder:${string}`
   | "new-thread-on-branch"
   | "filter-by-project"
   | "turn-into-project"
@@ -108,6 +111,12 @@ export interface ThreadActionMenuState {
   /** Labs pop-out windows are on and this surface can open one. */
   readonly canPopout?: boolean;
   readonly isPoppedOut?: boolean;
+  readonly canShowInFolders?: boolean;
+  readonly folderMoveTargets?: ReadonlyArray<{
+    readonly id: string;
+    readonly label: string;
+    readonly checked: boolean;
+  }> | null;
   /** False where no inline title editor is rendered, such as sidebar search results. */
   readonly canRename?: boolean;
   readonly grouped?: boolean;
@@ -147,9 +156,11 @@ export interface ThreadActionMenuState {
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
 export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean {
+  if (action === "move-to-folder" || action.startsWith("move-to-folder:")) return false;
   return ![
     "find",
     "popout",
+    "show-in-folders",
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
@@ -249,6 +260,29 @@ export function buildThreadActionMenuItems(
                 label: resolve(msg("Pop out into window")),
                 icon: "square-arrow-out-up-right",
               },
+        ]
+      : []),
+    ...(state.canShowInFolders
+      ? [
+          {
+            id: "show-in-folders" as const,
+            label: resolve(msg("Show in Folders")),
+            icon: "folder-tree",
+          },
+        ]
+      : []),
+    ...(state.folderMoveTargets && state.folderMoveTargets.length > 0
+      ? [
+          {
+            id: "move-to-folder" as const,
+            label: resolve(msg("Move to folder")),
+            icon: "folder",
+            children: state.folderMoveTargets.map((target) => ({
+              id: `move-to-folder:${target.id}` as const,
+              label: target.label,
+              checked: target.checked,
+            })),
+          },
         ]
       : []),
     ...(state.branch
