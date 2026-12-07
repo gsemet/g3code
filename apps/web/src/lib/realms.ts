@@ -40,6 +40,7 @@ export interface RealmHierarchyFolderNode<
   readonly color?: ProjectIconColor | null;
   readonly folders: ReadonlyArray<RealmHierarchyFolderNode<TGroup, TThread>>;
   readonly projects: ReadonlyArray<RealmHierarchyProjectNode<TGroup, TThread>>;
+  readonly orphanThreads: ReadonlyArray<TThread>;
 }
 
 export interface RealmHierarchyTree<
@@ -48,6 +49,7 @@ export interface RealmHierarchyTree<
 > {
   readonly folders: ReadonlyArray<RealmHierarchyFolderNode<TGroup, TThread>>;
   readonly rootProjects: ReadonlyArray<RealmHierarchyProjectNode<TGroup, TThread>>;
+  readonly rootOrphanThreads: ReadonlyArray<TThread>;
 }
 
 export interface RealmThreadHierarchyPath {
@@ -67,9 +69,9 @@ export interface RealmActivityBuckets<
 }
 
 export interface RealmFolderActivityCounts {
-  readonly needsInput: number;
+  readonly waiting: number;
+  readonly hasNeedsInput: boolean;
   readonly working: number;
-  readonly done: number;
 }
 
 export interface InactiveRealmActivity {
@@ -79,6 +81,7 @@ export interface InactiveRealmActivity {
 
 export type RealmThreadActivityClass = "needsInput" | "working" | "done" | "idle";
 export type RealmProjectDropPlacement = "before" | "after";
+export type RealmFolderDropPlacement = "before" | "inside" | "after";
 
 function threadStableOrderCompare(left: EnvironmentThreadShell, right: EnvironmentThreadShell) {
   const leftMs = Date.parse(left.createdAt);
@@ -210,6 +213,7 @@ export function buildRealmHierarchyTree<
   readonly defaultFolders?: ReadonlyArray<RealmFolderConfig>;
   readonly defaultProjectOrder?: ReadonlyArray<string>;
   readonly defaultThreadOverrides?: Readonly<Record<string, string | null>>;
+  readonly defaultThreadOrder?: ReadonlyArray<string>;
   readonly projectGroups: ReadonlyArray<TGroup>;
   readonly openThreads: ReadonlyArray<TThread>;
 }): RealmHierarchyTree<TGroup, TThread> {
@@ -218,6 +222,7 @@ export function buildRealmHierarchyTree<
     defaultFolders,
     defaultProjectOrder,
     defaultThreadOverrides,
+    defaultThreadOrder,
     projectGroups,
     openThreads,
   } = input;
@@ -262,6 +267,21 @@ export function buildRealmHierarchyTree<
   const folders = realm !== null ? (realm.folders ?? []) : (defaultFolders ?? []);
   const threadOverrides =
     realm !== null ? (realm.threadOverrides ?? {}) : (defaultThreadOverrides ?? {});
+  const threadOrder = realm !== null ? (realm.threadOrder ?? []) : (defaultThreadOrder ?? []);
+  const threadRankByKey = new Map<string, number>(
+    threadOrder.map((key, index) => [key, index] as const),
+  );
+  const sortThreads = (threads: ReadonlyArray<TThread>): TThread[] =>
+    [...threads].sort((left, right) => {
+      const leftRank = threadRankByKey.get(threadScopedKey(left));
+      const rightRank = threadRankByKey.get(threadScopedKey(right));
+      if (leftRank !== undefined && rightRank !== undefined && leftRank !== rightRank) {
+        return leftRank - rightRank;
+      }
+      if (leftRank !== undefined && rightRank === undefined) return -1;
+      if (leftRank === undefined && rightRank !== undefined) return 1;
+      return threadStableOrderCompare(left, right);
+    });
   const folderById = new Map(folders.map((folder) => [folder.id, folder] as const));
   const allowedProjectKeys = new Set(orderedGroups.map((group) => group.projectKey));
 
@@ -277,11 +297,22 @@ export function buildRealmHierarchyTree<
   const containerKeyOf = (folderId: string | null, projectKey: string) =>
     `${folderId ?? "__root__"}\0${projectKey}`;
   const threadsByContainerProject = new Map<string, TThread[]>();
+  const orphanThreadsByFolder = new Map<string | null, TThread[]>();
   for (const thread of openThreads) {
     if (thread.archivedAt !== null) continue;
-    const groupKey = groupKeyByProjectRef.get(`${thread.environmentId}:${thread.projectId}`);
-    if (groupKey === undefined || !allowedProjectKeys.has(groupKey)) continue;
     const key = threadScopedKey(thread);
+    const groupKey = groupKeyByProjectRef.get(`${thread.environmentId}:${thread.projectId}`);
+    if (groupKey === undefined) {
+      if (realm !== null) continue;
+      const override = Object.hasOwn(threadOverrides, key) ? threadOverrides[key] : null;
+      const effectiveFolderId =
+        typeof override === "string" && folderById.has(override) ? override : null;
+      const orphans = orphanThreadsByFolder.get(effectiveFolderId);
+      if (orphans) orphans.push(thread);
+      else orphanThreadsByFolder.set(effectiveFolderId, [thread]);
+      continue;
+    }
+    if (!allowedProjectKeys.has(groupKey)) continue;
     const homeFolderId = homeFolderByProjectKey.get(groupKey) ?? null;
     let effectiveFolderId = homeFolderId;
     if (Object.hasOwn(threadOverrides, key)) {
@@ -304,9 +335,9 @@ export function buildRealmHierarchyTree<
     isOverrideSlice = false,
   ): RealmHierarchyProjectNode<TGroup, TThread> => ({
     group,
-    openThreads: [
-      ...(threadsByContainerProject.get(containerKeyOf(containerFolderId, group.projectKey)) ?? []),
-    ].sort(threadStableOrderCompare),
+    openThreads: sortThreads(
+      threadsByContainerProject.get(containerKeyOf(containerFolderId, group.projectKey)) ?? [],
+    ),
     ...(isOverrideSlice ? { isOverrideSlice: true } : {}),
   });
 
@@ -359,6 +390,7 @@ export function buildRealmHierarchyTree<
       ...(folder.color !== undefined ? { color: folder.color } : {}),
       folders: childFolders,
       projects: folderProjects,
+      orphanThreads: sortThreads(orphanThreadsByFolder.get(folder.id) ?? []),
     };
   };
 
@@ -383,7 +415,11 @@ export function buildRealmHierarchyTree<
     }
   }
 
-  return { folders: rootFolders, rootProjects };
+  return {
+    folders: rootFolders,
+    rootProjects,
+    rootOrphanThreads: sortThreads(orphanThreadsByFolder.get(null) ?? []),
+  };
 }
 
 export function findThreadHierarchyPath<
@@ -462,6 +498,34 @@ export function partitionRealmActivityThreads<TThread extends EnvironmentThreadS
   };
 }
 
+export function computeRealmProjectActivityCounts<
+  TGroup extends RealmProjectGroupLike,
+  TThread extends EnvironmentThreadShell,
+>(
+  project: RealmHierarchyProjectNode<TGroup, TThread>,
+  lastVisitedAtById: Readonly<Record<string, string>>,
+): RealmFolderActivityCounts {
+  let waiting = 0;
+  let hasNeedsInput = false;
+  let working = 0;
+  const seen = new Set<string>();
+
+  for (const thread of project.openThreads) {
+    const key = threadScopedKey(thread);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const kind = classifyRealmThreadStatus(thread, lastVisitedAtById);
+    if (kind === "working") {
+      working += 1;
+    } else {
+      waiting += 1;
+      if (kind === "needsInput") hasNeedsInput = true;
+    }
+  }
+
+  return { waiting, hasNeedsInput, working };
+}
+
 export function computeRealmFolderActivityCounts<
   TGroup extends RealmProjectGroupLike,
   TThread extends EnvironmentThreadShell,
@@ -470,27 +534,33 @@ export function computeRealmFolderActivityCounts<
   lastVisitedAtById: Readonly<Record<string, string>>,
 ): RealmFolderActivityCounts {
   const seen = new Set<string>();
-  let needsInput = 0;
+  let waiting = 0;
+  let hasNeedsInput = false;
   let working = 0;
-  let done = 0;
+
+  const countThread = (thread: TThread) => {
+    const key = threadScopedKey(thread);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const kind = classifyRealmThreadStatus(thread, lastVisitedAtById);
+    if (kind === "working") {
+      working += 1;
+    } else {
+      waiting += 1;
+      if (kind === "needsInput") hasNeedsInput = true;
+    }
+  };
 
   const walk = (node: RealmHierarchyFolderNode<TGroup, TThread>) => {
     for (const project of node.projects) {
-      for (const thread of project.openThreads) {
-        const key = threadScopedKey(thread);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const kind = classifyRealmThreadStatus(thread, lastVisitedAtById);
-        if (kind === "needsInput") needsInput += 1;
-        else if (kind === "working") working += 1;
-        else if (kind === "done") done += 1;
-      }
+      for (const thread of project.openThreads) countThread(thread);
     }
+    for (const thread of node.orphanThreads) countThread(thread);
     for (const child of node.folders) walk(child);
   };
 
   walk(folder);
-  return { needsInput, working, done };
+  return { waiting, hasNeedsInput, working };
 }
 
 export function resolveRealmSwitchTargetThread<TThread extends EnvironmentThreadShell>(input: {
@@ -930,6 +1000,128 @@ export function moveFolderInList(
   return folders.map((folder) =>
     folder.id === folderId ? { ...folder, parentFolderId: nextParentFolderId } : folder,
   );
+}
+
+/** Places `folderId` before, inside, or after `targetFolderId` in the ordered folder list. */
+export function placeFolderInList(
+  folders: ReadonlyArray<RealmFolderConfig>,
+  input: {
+    readonly folderId: string;
+    readonly targetFolderId: string;
+    readonly placement: RealmFolderDropPlacement;
+  },
+): ReadonlyArray<RealmFolderConfig> {
+  const { folderId, targetFolderId, placement } = input;
+  if (!folderId || !targetFolderId || folderId === targetFolderId) return folders;
+  if (placement === "inside") {
+    return moveFolderInList(folders, folderId, targetFolderId);
+  }
+  const folderById = new Map(folders.map((folder) => [folder.id, folder] as const));
+  const dragged = folderById.get(folderId);
+  const target = folderById.get(targetFolderId);
+  if (!dragged || !target) return folders;
+  const nextParentId = target.parentFolderId ?? null;
+  if (nextParentId !== null) {
+    let cursor: string | null | undefined = nextParentId;
+    const seen = new Set<string>();
+    while (cursor) {
+      if (cursor === folderId) return folders;
+      if (seen.has(cursor)) break;
+      seen.add(cursor);
+      cursor = folderById.get(cursor)?.parentFolderId ?? null;
+    }
+  }
+  const updatedDragged: RealmFolderConfig =
+    (dragged.parentFolderId ?? null) === nextParentId
+      ? dragged
+      : { ...dragged, parentFolderId: nextParentId };
+  const without = folders.filter((folder) => folder.id !== folderId);
+  const targetIndex = without.findIndex((folder) => folder.id === targetFolderId);
+  if (targetIndex === -1) return folders;
+  const insertIndex = placement === "before" ? targetIndex : targetIndex + 1;
+  const next = [...without.slice(0, insertIndex), updatedDragged, ...without.slice(insertIndex)];
+  const unchanged =
+    next.length === folders.length &&
+    next.every(
+      (folder, index) =>
+        folder.id === folders[index]?.id &&
+        (folder.parentFolderId ?? null) === (folders[index]?.parentFolderId ?? null),
+    );
+  return unchanged ? folders : next;
+}
+
+/** Reorders a thread relative to another thread in the active scope (optionally moving its folder override). */
+export function patchReorderThread(
+  scope: {
+    readonly activeRealmId: string | null;
+    readonly realms: ReadonlyArray<RealmConfig>;
+    readonly defaultThreadOrder: ReadonlyArray<string>;
+    readonly defaultThreadOverrides: Readonly<Record<string, string | null>>;
+  },
+  input: {
+    readonly threadKey: string;
+    readonly targetThreadKey: string;
+    readonly placement: RealmProjectDropPlacement;
+    readonly visibleSiblingThreadKeys: ReadonlyArray<string>;
+    readonly targetFolderOverride?: "default" | string | null;
+  },
+): ServerSettingsPatch | null {
+  const { threadKey, targetThreadKey, placement, visibleSiblingThreadKeys, targetFolderOverride } =
+    input;
+  if (!threadKey || !targetThreadKey || threadKey === targetThreadKey) return null;
+
+  const activeRealm =
+    scope.activeRealmId !== null
+      ? (scope.realms.find((realm) => realm.id === scope.activeRealmId) ?? null)
+      : null;
+  if (scope.activeRealmId !== null && activeRealm === null) return null;
+
+  const currentOrder =
+    activeRealm !== null ? (activeRealm.threadOrder ?? []) : scope.defaultThreadOrder;
+  const currentOverrides =
+    activeRealm !== null ? (activeRealm.threadOverrides ?? {}) : scope.defaultThreadOverrides;
+  const nextOverrides =
+    targetFolderOverride !== undefined
+      ? updateThreadOverrideMap(currentOverrides, threadKey, targetFolderOverride)
+      : currentOverrides;
+  const overridesChanged =
+    targetFolderOverride !== undefined &&
+    JSON.stringify(nextOverrides) !== JSON.stringify(currentOverrides);
+
+  if (
+    !overridesChanged &&
+    isAdjacentVisualNoOp(visibleSiblingThreadKeys, threadKey, targetThreadKey, placement)
+  ) {
+    return null;
+  }
+
+  const baseOrder = uniqueStrings([
+    ...currentOrder,
+    ...visibleSiblingThreadKeys,
+    threadKey,
+    targetThreadKey,
+  ]);
+  const nextOrder = moveProjectKeyRelative(baseOrder, threadKey, targetThreadKey, placement);
+  const orderChanged = !sameStringArray(currentOrder, nextOrder);
+  if (!orderChanged && !overridesChanged) return null;
+
+  if (activeRealm === null) {
+    return {
+      ...(orderChanged ? { realmDefaultThreadOrder: nextOrder } : {}),
+      ...(overridesChanged ? { realmDefaultThreadOverrides: nextOverrides } : {}),
+    };
+  }
+  return {
+    realms: scope.realms.map((realm) =>
+      realm.id === activeRealm.id
+        ? {
+            ...realm,
+            ...(orderChanged ? { threadOrder: nextOrder } : {}),
+            ...(overridesChanged ? { threadOverrides: nextOverrides } : {}),
+          }
+        : realm,
+    ),
+  };
 }
 
 /** Builds a ServerSettingsPatch mutating either the active Realm's folders or All-projects folders. */

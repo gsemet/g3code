@@ -48,11 +48,13 @@ import { ProjectScript, type ProjectMutation } from "./project.ts";
 import {
   DEFAULT_REALM_FOLDERS,
   DEFAULT_REALM_PROJECT_ORDER,
+  DEFAULT_REALM_THREAD_ORDER,
   DEFAULT_REALM_THREAD_OVERRIDES,
   DEFAULT_REALMS,
   RealmConfigs,
   RealmFolderConfigs,
   RealmProjectOrder,
+  RealmThreadOrder,
   RealmThreadOverrides,
 } from "./realms.ts";
 import { DEFAULT_RUNTIME_MODE, RuntimeMode } from "./providerPolicy.ts";
@@ -1581,6 +1583,9 @@ export const ServerSettings = Schema.Struct({
   realmDefaultThreadOverrides: RealmThreadOverrides.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_REALM_THREAD_OVERRIDES)),
   ),
+  realmDefaultThreadOrder: RealmThreadOrder.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_REALM_THREAD_ORDER)),
+  ),
   /** Clients hide threads with these tags while `hideTaggedThreads` is on. Bad entries drop alone, so a hand edit cannot reset settings. */
   hiddenThreadTags: Schema.Array(Schema.Unknown).pipe(
     Schema.decodeTo(
@@ -2302,6 +2307,7 @@ export const ServerSettingsPatch = Schema.Struct({
   realmDefaultFolders: Schema.optionalKey(RealmFolderConfigs),
   realmDefaultProjectOrder: Schema.optionalKey(RealmProjectOrder),
   realmDefaultThreadOverrides: Schema.optionalKey(RealmThreadOverrides),
+  realmDefaultThreadOrder: Schema.optionalKey(RealmThreadOrder),
   hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
   hideTaggedThreads: Schema.optionalKey(Schema.Boolean),
   guestSharingEnabled: Schema.optionalKey(Schema.Boolean),
