@@ -17,11 +17,12 @@ on:
         default: true
         type: boolean
       mac_runner:
-        description: "GitHub-hosted macOS arm64 runner image"
+        description: "GitHub-hosted macOS runner image"
         required: false
-        default: macos-15
+        default: macos-15-intel
         type: choice
         options:
+          - macos-15-intel
           - macos-15
           - macos-26
 
@@ -111,7 +112,7 @@ jobs:
     name: Build macOS arm64
     needs: [build_bundle]
     if: github.repository == 'gsemet/g3code'
-    runs-on: ${{ inputs.mac_runner || 'macos-15' }}
+    runs-on: ${{ inputs.mac_runner || 'macos-15-intel' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -215,6 +216,7 @@ jobs:
           pnpm_config_store_dir: ${{ steps.stage_pnpm.outputs.dir }}/store
           pnpm_config_prefer_offline: "true"
           T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: true
+          T3CODE_DESKTOP_UNTRUSTED_BUNDLE: ${{ runner.arch != 'ARM64' && 'true' || 'false' }}
         run: |
           vp run dist:desktop:artifact \
             --platform mac \
