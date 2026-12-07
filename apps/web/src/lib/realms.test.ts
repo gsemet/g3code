@@ -15,6 +15,7 @@ import {
   buildRealmHierarchyTree,
   computeInactiveRealmActivity,
   computeRealmFolderActivityCounts,
+  computeRealmProjectActivityCounts,
   deleteFolderFromList,
   findThreadHierarchyPath,
   moveFolderInList,
@@ -24,8 +25,10 @@ import {
   partitionRealmActivityThreads,
   patchDeleteScopedFolder,
   patchReorderProject,
+  patchReorderThread,
   patchScopedFolders,
   patchThreadFolderOverride,
+  placeFolderInList,
   placeProjectInFolderList,
   resolveRealmScopedProjectKeys,
   resolveRealmSwitchTargetThread,
@@ -313,15 +316,20 @@ describe("realms", () => {
     expect(tree.folders[0]?.folders[0]?.icon).toBe("home");
     expect(tree.folders[0]?.folders[0]?.color).toBe("emerald");
 
-    expect(computeRealmFolderActivityCounts(tree.folders[0]!, {})).toEqual({
-      needsInput: 1,
+    expect(computeRealmProjectActivityCounts(tree.folders[0]!.projects[0]!, {})).toEqual({
+      waiting: 1,
+      hasNeedsInput: true,
       working: 1,
-      done: 1,
+    });
+    expect(computeRealmFolderActivityCounts(tree.folders[0]!, {})).toEqual({
+      waiting: 3,
+      hasNeedsInput: true,
+      working: 1,
     });
     expect(computeRealmFolderActivityCounts(tree.folders[0]!.folders[0]!, {})).toEqual({
-      needsInput: 0,
+      waiting: 2,
+      hasNeedsInput: false,
       working: 0,
-      done: 1,
     });
   });
 
@@ -381,14 +389,14 @@ describe("realms", () => {
       isOverrideSlice: true,
     });
     expect(computeRealmFolderActivityCounts(tree.folders[0]!, {})).toEqual({
-      needsInput: 1,
+      waiting: 1,
+      hasNeedsInput: true,
       working: 0,
-      done: 0,
     });
     expect(computeRealmFolderActivityCounts(tree.folders[1]!, {})).toEqual({
-      needsInput: 0,
+      waiting: 0,
+      hasNeedsInput: false,
       working: 1,
-      done: 0,
     });
 
     const resetPatch = patchThreadFolderOverride(
@@ -547,5 +555,74 @@ describe("realms", () => {
         },
       ),
     ).toBeNull();
+  });
+
+  it("reorders virtual folders manually with before/inside/after and prevents cycles", () => {
+    const folders = [
+      { id: "f1", name: "Alpha", projectKeys: [] },
+      { id: "f2", name: "Beta", projectKeys: [] },
+      { id: "f3", name: "Child", parentFolderId: "f2", projectKeys: [] },
+    ];
+    const reordered = placeFolderInList(folders, {
+      folderId: "f2",
+      targetFolderId: "f1",
+      placement: "before",
+    });
+    expect(reordered.map((f) => f.id)).toEqual(["f2", "f1", "f3"]);
+
+    // Promote child next to root folder f1
+    const promoted = placeFolderInList(folders, {
+      folderId: "f3",
+      targetFolderId: "f1",
+      placement: "after",
+    });
+    expect(promoted.map((f) => `${f.id}:${f.parentFolderId ?? "root"}`)).toEqual([
+      "f1:root",
+      "f3:root",
+      "f2:root",
+    ]);
+
+    // Cycle prevented when dropping parent before/inside its own descendant
+    expect(
+      placeFolderInList(folders, { folderId: "f2", targetFolderId: "f3", placement: "before" }),
+    ).toBe(folders);
+    expect(
+      placeFolderInList(folders, { folderId: "f2", targetFolderId: "f3", placement: "inside" }),
+    ).toBe(folders);
+  });
+
+  it("reorders active threads inside projects and respects manual thread order", () => {
+    const t1 = makeThread("t1", PROJ_A, { createdAt: "2026-01-01T00:00:00.000Z" });
+    const t2 = makeThread("t2", PROJ_A, { createdAt: "2026-01-02T00:00:00.000Z" });
+    const t3 = makeThread("t3", PROJ_A, { createdAt: "2026-01-03T00:00:00.000Z" });
+    const k1 = `${ENV_LOCAL}:t1`;
+    const k2 = `${ENV_LOCAL}:t2`;
+    const k3 = `${ENV_LOCAL}:t3`;
+
+    const patch = patchReorderThread(
+      {
+        activeRealmId: null,
+        realms: [],
+        defaultThreadOrder: [],
+        defaultThreadOverrides: {},
+      },
+      {
+        threadKey: k3,
+        targetThreadKey: k1,
+        placement: "before",
+        visibleSiblingThreadKeys: [k1, k2, k3],
+      },
+    );
+    expect(patch).toEqual({ realmDefaultThreadOrder: [k3, k1, k2] });
+
+    const tree = buildRealmHierarchyTree({
+      realm: null,
+      defaultFolders: [],
+      defaultThreadOrder: patch!.realmDefaultThreadOrder,
+      projectGroups: GROUPS,
+      openThreads: [t1, t2, t3],
+    });
+    const projA = tree.rootProjects.find((node) => node.group.projectKey === "repo:a");
+    expect(projA?.openThreads.map((t) => t.id)).toEqual(["t3", "t1", "t2"]);
   });
 });

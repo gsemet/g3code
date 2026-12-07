@@ -30,6 +30,7 @@ import {
   buildRealmHierarchyTree,
   computeInactiveRealmActivity,
   computeRealmFolderActivityCounts,
+  computeRealmProjectActivityCounts,
   deleteRealm,
   findThreadHierarchyPath,
   moveFolderInList,
@@ -37,7 +38,10 @@ import {
   partitionRealmActivityThreads,
   patchDeleteScopedFolder,
   patchReorderProject,
+  patchReorderThread,
   patchScopedFolders,
+  patchThreadFolderOverride,
+  placeFolderInList,
   resolveActiveRealm,
   resolveRealmScopedProjectKeys,
   resolveRealmSwitchTargetThread,
@@ -45,6 +49,8 @@ import {
   upsertRealm,
   type InactiveRealmActivity,
   type RealmActivityBuckets,
+  type RealmFolderActivityCounts,
+  type RealmFolderDropPlacement,
   type RealmHierarchyFolderNode,
   type RealmHierarchyProjectNode,
   type RealmHierarchyTree,
@@ -56,11 +62,7 @@ import { useRealmUiStore } from "../../realmUiStore";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon } from "../ProjectFavicon";
-import {
-  resolveSidebarFolderDot,
-  resolveThreadLastVisitedAt,
-  type SidebarFolderDot,
-} from "../Sidebar.logic";
+import { type SidebarFolderDot } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { ScrollArea } from "../ui/scroll-area";
@@ -86,7 +88,13 @@ function folderContainsId<
 
 type RealmDragPayload =
   | { readonly kind: "project"; readonly projectKey: string }
-  | { readonly kind: "folder"; readonly folderId: string };
+  | { readonly kind: "folder"; readonly folderId: string }
+  | {
+      readonly kind: "thread";
+      readonly threadKey: string;
+      readonly projectKey: string;
+      readonly containerFolderId: string | null;
+    };
 
 function writeRealmDragPayload(event: DragEvent<HTMLElement>, payload: RealmDragPayload): void {
   event.dataTransfer.effectAllowed = "move";
@@ -94,7 +102,11 @@ function writeRealmDragPayload(event: DragEvent<HTMLElement>, payload: RealmDrag
     event.dataTransfer.setData(REALM_DRAG_MIME, JSON.stringify(payload));
     event.dataTransfer.setData(
       "text/plain",
-      payload.kind === "project" ? payload.projectKey : payload.folderId,
+      payload.kind === "project"
+        ? payload.projectKey
+        : payload.kind === "folder"
+          ? payload.folderId
+          : payload.threadKey,
     );
   } catch {}
 }
@@ -113,9 +125,67 @@ function readRealmDragPayload(
       if (parsed.kind === "folder" && typeof parsed.folderId === "string") {
         return { kind: "folder", folderId: parsed.folderId };
       }
+      if (
+        parsed.kind === "thread" &&
+        typeof parsed.threadKey === "string" &&
+        typeof parsed.projectKey === "string"
+      ) {
+        return {
+          kind: "thread",
+          threadKey: parsed.threadKey,
+          projectKey: parsed.projectKey,
+          containerFolderId:
+            typeof parsed.containerFolderId === "string" ? parsed.containerFolderId : null,
+        };
+      }
     }
   } catch {}
   return fallback;
+}
+
+const TREE_BRANCH_CONNECTOR_CLASS =
+  "relative before:pointer-events-none before:absolute before:-left-2 before:top-3.5 before:h-px before:w-1.5 before:bg-sidebar-border/70";
+
+function RealmActivityCountBadges(props: {
+  readonly counts: RealmFolderActivityCounts;
+  readonly testId?: string;
+  readonly className?: string;
+}) {
+  const gt = useGT();
+  if (props.counts.waiting === 0 && props.counts.working === 0) return null;
+  const labelParts = [
+    props.counts.waiting > 0 ? gt`${{ count: props.counts.waiting }} waiting` : null,
+    props.counts.working > 0 ? gt`${{ count: props.counts.working }} working` : null,
+  ].filter((part): part is string => part !== null);
+
+  return (
+    <span
+      data-testid={props.testId}
+      aria-label={labelParts.join(" · ")}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 text-2xs font-normal tabular-nums text-sidebar-muted-foreground",
+        props.className,
+      )}
+    >
+      {props.counts.waiting > 0 ? (
+        <span className="inline-flex items-center gap-0.5">
+          <span
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              props.counts.hasNeedsInput ? "bg-warning" : "bg-success",
+            )}
+          />
+          <span>{props.counts.waiting}</span>
+        </span>
+      ) : null}
+      {props.counts.working > 0 ? (
+        <span className="inline-flex items-center gap-0.5">
+          <span className="size-1.5 shrink-0 rounded-full bg-info" />
+          <span>{props.counts.working}</span>
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function dotPriority(dot: SidebarFolderDot): number {
@@ -329,12 +399,22 @@ function SidebarRealmsSection(props: {
 
 function RealmThreadSlot(props: {
   readonly thread: EnvironmentThreadShell;
+  readonly projectKey: string;
+  readonly containerFolderId: string | null;
   readonly isRevealed: boolean;
+  readonly isNested?: boolean;
+  readonly isDraggingThis?: boolean;
+  readonly dropPlacement?: RealmProjectDropPlacement | null;
+  readonly onDragStart?: (event: DragEvent<HTMLLIElement>) => void;
+  readonly onDragEnd?: () => void;
+  readonly onDragOver?: (event: DragEvent<HTMLLIElement>) => void;
+  readonly onDragLeave?: (event: DragEvent<HTMLLIElement>) => void;
+  readonly onDrop?: (event: DragEvent<HTMLLIElement>) => void;
   readonly children: ReactNode;
 }) {
   const key = scopedThreadKey(scopeThreadRef(props.thread.environmentId, props.thread.id));
   const [el, setEl] = useState<HTMLLIElement | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the revealed hierarchy row into view when triggered from Activity or context menu
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the revealed hierarchy row into view when triggered from Inbox or context menu
   useEffect(() => {
     if (!props.isRevealed || !el) return;
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -342,13 +422,33 @@ function RealmThreadSlot(props: {
   return (
     <li
       ref={setEl}
+      draggable
       data-realm-thread-key={key}
+      data-realm-project-key={props.projectKey}
+      data-realm-folder-id={props.containerFolderId ?? "root"}
       data-realm-revealed={props.isRevealed ? "true" : undefined}
+      onDragStart={props.onDragStart}
+      onDragEnd={props.onDragEnd}
+      onDragOver={props.onDragOver}
+      onDragLeave={props.onDragLeave}
+      onDrop={props.onDrop}
       className={cn(
-        "list-none rounded-md transition-shadow",
+        "relative list-none rounded-md transition-shadow",
+        props.isNested && TREE_BRANCH_CONNECTOR_CLASS,
+        props.isDraggingThis && "opacity-50",
         props.isRevealed && "bg-accent/10 ring-2 ring-inset ring-ring/80",
       )}
     >
+      {props.dropPlacement ? (
+        <span
+          aria-hidden
+          data-testid={`sidebar-realm-thread-drop-indicator:${key}:${props.dropPlacement}`}
+          className={cn(
+            "pointer-events-none absolute inset-x-1.5 z-10 h-0.5 rounded-full bg-ring",
+            props.dropPlacement === "before" ? "-top-px" : "-bottom-px",
+          )}
+        />
+      ) : null}
       <ul role="presentation" className="flex flex-col">
         {props.children}
       </ul>
@@ -358,10 +458,20 @@ function RealmThreadSlot(props: {
 
 type FolderDropTarget =
   | { readonly kind: "root" }
-  | { readonly kind: "folder"; readonly folderId: string }
+  | {
+      readonly kind: "folder";
+      readonly folderId: string;
+      readonly placement: RealmFolderDropPlacement;
+    }
   | {
       readonly kind: "project";
       readonly projectKey: string;
+      readonly containerFolderId: string | null;
+      readonly placement: RealmProjectDropPlacement;
+    }
+  | {
+      readonly kind: "thread";
+      readonly threadKey: string;
       readonly containerFolderId: string | null;
       readonly placement: RealmProjectDropPlacement;
     };
@@ -370,10 +480,19 @@ function sameFolderDropTarget(a: FolderDropTarget | null, b: FolderDropTarget | 
   if (a === b) return true;
   if (a === null || b === null || a.kind !== b.kind) return false;
   if (a.kind === "root") return true;
-  if (a.kind === "folder" && b.kind === "folder") return a.folderId === b.folderId;
+  if (a.kind === "folder" && b.kind === "folder") {
+    return a.folderId === b.folderId && a.placement === b.placement;
+  }
   if (a.kind === "project" && b.kind === "project") {
     return (
       a.projectKey === b.projectKey &&
+      a.containerFolderId === b.containerFolderId &&
+      a.placement === b.placement
+    );
+  }
+  if (a.kind === "thread" && b.kind === "thread") {
+    return (
+      a.threadKey === b.threadKey &&
       a.containerFolderId === b.containerFolderId &&
       a.placement === b.placement
     );
@@ -402,7 +521,21 @@ function SidebarFoldersHierarchySection(props: {
     readonly targetProjectKey: string;
     readonly placement: RealmProjectDropPlacement;
   }) => void;
-  readonly onDropFolderOnFolder: (folderId: string, targetFolderId: string | null) => void;
+  readonly onDropFolderOnRoot: (folderId: string) => void;
+  readonly onDropFolderOnFolder: (input: {
+    readonly folderId: string;
+    readonly targetFolderId: string;
+    readonly placement: RealmFolderDropPlacement;
+  }) => void;
+  readonly onDropThreadOnFolder: (threadKey: string, folderId: string | null) => void;
+  readonly onDropThreadOnThread: (input: {
+    readonly threadKey: string;
+    readonly targetThreadKey: string;
+    readonly sourceFolderId: string | null;
+    readonly targetFolderId: string | null;
+    readonly placement: RealmProjectDropPlacement;
+    readonly visibleSiblingThreadKeys: ReadonlyArray<string>;
+  }) => void;
   readonly onFolderContextMenu: (
     folder: RealmHierarchyFolderNode<SidebarProjectSnapshot, EnvironmentThreadShell>,
     position: { x: number; y: number },
@@ -427,10 +560,123 @@ function SidebarFoldersHierarchySection(props: {
     setDropTarget((current) => (sameFolderDropTarget(current, next) ? current : next));
   };
 
+  const renderThreadNode = (input: {
+    readonly thread: EnvironmentThreadShell;
+    readonly projectKey: string;
+    readonly containerFolderId: string | null;
+    readonly siblingThreadKeys: ReadonlyArray<string>;
+    readonly parentRowId: string;
+    readonly isNested: boolean;
+  }): ReactNode => {
+    const key = scopedThreadKey(scopeThreadRef(input.thread.environmentId, input.thread.id));
+    const isDraggingThread = props.dragPayload?.kind === "thread";
+    const draggedThread = isDraggingThread ? props.dragPayload : null;
+    const isDraggingThis = draggedThread?.threadKey === key;
+    const threadDropPlacement =
+      activeDropTarget?.kind === "thread" &&
+      activeDropTarget.threadKey === key &&
+      activeDropTarget.containerFolderId === input.containerFolderId
+        ? activeDropTarget.placement
+        : null;
+    const isThreadDropNoOp = (
+      dragged: Extract<RealmDragPayload, { readonly kind: "thread" }>,
+      placement: RealmProjectDropPlacement,
+    ) => {
+      if (dragged.threadKey === key || dragged.projectKey !== input.projectKey) return true;
+      if (dragged.containerFolderId !== input.containerFolderId) return false;
+      const draggedIndex = input.siblingThreadKeys.indexOf(dragged.threadKey);
+      const targetIndex = input.siblingThreadKeys.indexOf(key);
+      if (draggedIndex === -1 || targetIndex === -1) return false;
+      return (
+        (placement === "before" && draggedIndex === targetIndex - 1) ||
+        (placement === "after" && draggedIndex === targetIndex + 1)
+      );
+    };
+
+    return (
+      <RealmThreadSlot
+        key={key}
+        thread={input.thread}
+        projectKey={input.projectKey}
+        containerFolderId={input.containerFolderId}
+        isRevealed={props.revealedThreadKey === key}
+        isNested={input.isNested}
+        isDraggingThis={isDraggingThis}
+        dropPlacement={threadDropPlacement}
+        onDragStart={(event) => {
+          event.stopPropagation();
+          const payload: RealmDragPayload = {
+            kind: "thread",
+            threadKey: key,
+            projectKey: input.projectKey,
+            containerFolderId: input.containerFolderId,
+          };
+          writeRealmDragPayload(event, payload);
+          props.onDragStartPayload(payload);
+        }}
+        onDragEnd={() => {
+          setDropTarget(null);
+          props.onDragEndPayload();
+        }}
+        onDragOver={(event) => {
+          if (draggedThread === null || draggedThread.projectKey !== input.projectKey) return;
+          event.stopPropagation();
+          const rect = event.currentTarget.getBoundingClientRect();
+          const placement: RealmProjectDropPlacement =
+            event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+          if (isThreadDropNoOp(draggedThread, placement)) {
+            setDropTargetIfChanged(null);
+            return;
+          }
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          setDropTargetIfChanged({
+            kind: "thread",
+            threadKey: key,
+            containerFolderId: input.containerFolderId,
+            placement,
+          });
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          if (
+            dropTarget?.kind === "thread" &&
+            dropTarget.threadKey === key &&
+            dropTarget.containerFolderId === input.containerFolderId
+          ) {
+            setDropTarget(null);
+          }
+        }}
+        onDrop={(event) => {
+          const payload = readRealmDragPayload(event, props.dragPayload);
+          if (payload?.kind !== "thread" || payload.projectKey !== input.projectKey) return;
+          event.stopPropagation();
+          setDropTarget(null);
+          const rect = event.currentTarget.getBoundingClientRect();
+          const placement: RealmProjectDropPlacement =
+            event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+          if (isThreadDropNoOp(payload, placement)) return;
+          event.preventDefault();
+          props.onDropThreadOnThread({
+            threadKey: payload.threadKey,
+            targetThreadKey: key,
+            sourceFolderId: payload.containerFolderId,
+            targetFolderId: input.containerFolderId,
+            placement,
+            visibleSiblingThreadKeys: input.siblingThreadKeys,
+          });
+        }}
+      >
+        {props.renderThreadRow(input.thread, "active", input.parentRowId)}
+      </RealmThreadSlot>
+    );
+  };
+
   const renderProjectNode = (
     node: RealmHierarchyProjectNode<SidebarProjectSnapshot, EnvironmentThreadShell>,
     containerFolderId: string | null,
     siblingProjectKeys: ReadonlyArray<string>,
+    isNested: boolean,
   ): ReactNode => {
     const projectCollapseKey = node.isOverrideSlice
       ? `project:${containerFolderId ?? "root"}:${node.group.projectKey}`
@@ -460,25 +706,15 @@ function SidebarFoldersHierarchySection(props: {
         (placement === "after" && draggedIndex === targetIndex + 1)
       );
     };
-    const collapsedDot =
-      isCollapsed && hasOpen
-        ? resolveSidebarFolderDot(
-            node.openThreads.map((thread) => ({
-              ...thread,
-              lastVisitedAt: resolveThreadLastVisitedAt(
-                thread.lastVisitedAt,
-                props.lastVisitedAtById[
-                  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))
-                ],
-              ),
-            })),
-          )
-        : null;
+    const projectCounts = computeRealmProjectActivityCounts(node, props.lastVisitedAtById);
+    const projectThreadKeys = node.openThreads.map((thread) =>
+      scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+    );
     return (
       <li
         key={projectCollapseKey}
         data-testid={`sidebar-realm-project:${node.group.projectKey}`}
-        className="group/realm-project list-none"
+        className={cn("group/realm-project list-none", isNested && TREE_BRANCH_CONNECTOR_CLASS)}
       >
         <div
           onContextMenu={(event) => {
@@ -574,7 +810,7 @@ function SidebarFoldersHierarchySection(props: {
                   }
             }
             className={cn(
-              "flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 pr-7 text-left text-xs font-medium text-sidebar-foreground/90 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-xs font-medium text-sidebar-foreground/90 outline-none hover:bg-sidebar-row-hover group-hover/realm-project:pr-7 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               isDraggingThis && "opacity-50",
             )}
           >
@@ -591,16 +827,11 @@ function SidebarFoldersHierarchySection(props: {
               className="size-3.5 shrink-0"
             />
             <span className="min-w-0 flex-1 truncate">{node.group.displayName}</span>
-            {collapsedDot ? (
-              <span
-                className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASS_NAME[collapsedDot])}
-              />
-            ) : null}
-            {isCollapsed && hasOpen ? (
-              <span className="shrink-0 text-xs tabular-nums text-sidebar-muted-foreground group-hover/realm-project:invisible">
-                {node.openThreads.length}
-              </span>
-            ) : null}
+            <RealmActivityCountBadges
+              counts={projectCounts}
+              testId={`sidebar-realm-project-activity:${node.group.projectKey}`}
+              className="group-hover/realm-project:hidden"
+            />
           </button>
           <span className="absolute inset-y-0 right-0.5 flex items-center opacity-0 transition-opacity group-hover/realm-project:opacity-100 focus-within:opacity-100">
             <Button
@@ -615,20 +846,20 @@ function SidebarFoldersHierarchySection(props: {
           </span>
         </div>
         {!isCollapsed && hasOpen ? (
-          <ul className="flex flex-col gap-px">
-            {node.openThreads.map((thread) => {
-              const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-              return (
-                <RealmThreadSlot
-                  key={key}
-                  thread={thread}
-                  isRevealed={props.revealedThreadKey === key}
-                >
-                  {props.renderThreadRow(thread, "active", parentRowId)}
-                </RealmThreadSlot>
-              );
-            })}
-          </ul>
+          <div className="ml-2.5 border-l border-sidebar-border/70 pl-2">
+            <ul className="flex flex-col gap-px">
+              {node.openThreads.map((thread) =>
+                renderThreadNode({
+                  thread,
+                  projectKey: node.group.projectKey,
+                  containerFolderId,
+                  siblingThreadKeys: projectThreadKeys,
+                  parentRowId,
+                  isNested: true,
+                }),
+              )}
+            </ul>
+          </div>
         ) : null}
       </li>
     );
@@ -636,6 +867,7 @@ function SidebarFoldersHierarchySection(props: {
 
   const renderFolderNode = (
     folder: RealmHierarchyFolderNode<SidebarProjectSnapshot, EnvironmentThreadShell>,
+    isNested: boolean,
   ): ReactNode => {
     const folderCollapseKey = `folder:${folder.id}`;
     const isCollapsed = Boolean(props.collapsedMap[folderCollapseKey]);
@@ -648,6 +880,8 @@ function SidebarFoldersHierarchySection(props: {
           !projectNode.isOverrideSlice &&
           projectNode.group.projectKey === props.dragPayload?.projectKey,
       );
+    const isThreadAlreadyInThisFolder =
+      props.dragPayload?.kind === "thread" && props.dragPayload.containerFolderId === folder.id;
     const isDescendantOfDraggedFolder =
       props.dragPayload?.kind === "folder" &&
       folderContainsId(folder, props.dragPayload.folderId) === false &&
@@ -671,27 +905,37 @@ function SidebarFoldersHierarchySection(props: {
       props.dragPayload !== null &&
       !isDraggingThis &&
       !isDescendantOfDraggedFolder &&
-      !isProjectAlreadyInThisFolder;
-    const isDropTarget =
-      activeDropTarget?.kind === "folder" && activeDropTarget.folderId === folder.id;
+      !isProjectAlreadyInThisFolder &&
+      !isThreadAlreadyInThisFolder;
+    const folderDropPlacement =
+      activeDropTarget?.kind === "folder" && activeDropTarget.folderId === folder.id
+        ? activeDropTarget.placement
+        : null;
+    const resolveFolderDropPlacement = (
+      event: DragEvent<HTMLDivElement>,
+      payload: RealmDragPayload,
+    ): RealmFolderDropPlacement => {
+      if (payload.kind !== "folder") return "inside";
+      const rect = event.currentTarget.getBoundingClientRect();
+      const ratio = (event.clientY - rect.top) / Math.max(rect.height, 1);
+      if (ratio < 0.28) return "before";
+      if (ratio > 0.72) return "after";
+      return "inside";
+    };
     const folderHomeProjectKeys = folder.projects
       .filter((projectNode) => !projectNode.isOverrideSlice)
       .map((projectNode) => projectNode.group.projectKey);
+    const folderOrphanKeys = folder.orphanThreads.map((thread) =>
+      scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+    );
     const activityCounts = computeRealmFolderActivityCounts(folder, props.lastVisitedAtById);
-    const hasFolderActivity =
-      activityCounts.needsInput > 0 || activityCounts.working > 0 || activityCounts.done > 0;
-    const activityLabelParts = [
-      activityCounts.needsInput > 0
-        ? gt`${{ count: activityCounts.needsInput }} needs input`
-        : null,
-      activityCounts.working > 0 ? gt`${{ count: activityCounts.working }} working` : null,
-      activityCounts.done > 0 ? gt`${{ count: activityCounts.done }} done` : null,
-    ].filter((part): part is string => part !== null);
+    const hasChildren =
+      folder.folders.length > 0 || folder.projects.length > 0 || folder.orphanThreads.length > 0;
     return (
       <li
         key={folder.id}
         data-testid={`sidebar-realm-folder:${folder.id}`}
-        className="group/realm-folder list-none"
+        className={cn("group/realm-folder list-none", isNested && TREE_BRANCH_CONNECTOR_CLASS)}
       >
         <div
           onContextMenu={(event) => {
@@ -710,9 +954,10 @@ function SidebarFoldersHierarchySection(props: {
               setDropTargetIfChanged(null);
               return;
             }
+            const placement = resolveFolderDropPlacement(event, props.dragPayload);
             event.preventDefault();
             event.dataTransfer.dropEffect = "move";
-            setDropTargetIfChanged({ kind: "folder", folderId: folder.id });
+            setDropTargetIfChanged({ kind: "folder", folderId: folder.id, placement });
           }}
           onDragLeave={(event) => {
             if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
@@ -729,15 +974,33 @@ function SidebarFoldersHierarchySection(props: {
             event.preventDefault();
             if (payload.kind === "project") {
               props.onDropProjectOnFolder(payload.projectKey, folder.id);
+            } else if (payload.kind === "thread") {
+              props.onDropThreadOnFolder(payload.threadKey, folder.id);
             } else {
-              props.onDropFolderOnFolder(payload.folderId, folder.id);
+              const placement = resolveFolderDropPlacement(event, payload);
+              props.onDropFolderOnFolder({
+                folderId: payload.folderId,
+                targetFolderId: folder.id,
+                placement,
+              });
             }
           }}
           className={cn(
             "relative flex items-center rounded-md",
-            isDropTarget && "bg-sidebar-row-selected/80 ring-2 ring-inset ring-ring",
+            folderDropPlacement === "inside" &&
+              "bg-sidebar-row-selected/80 ring-2 ring-inset ring-ring",
           )}
         >
+          {folderDropPlacement === "before" || folderDropPlacement === "after" ? (
+            <span
+              aria-hidden
+              data-testid={`sidebar-realm-folder-drop-indicator:${folder.id}:${folderDropPlacement}`}
+              className={cn(
+                "pointer-events-none absolute inset-x-1.5 z-10 h-0.5 rounded-full bg-ring",
+                folderDropPlacement === "before" ? "-top-px" : "-bottom-px",
+              )}
+            />
+          ) : null}
           <button
             type="button"
             draggable
@@ -766,32 +1029,11 @@ function SidebarFoldersHierarchySection(props: {
             />
             <RealmFolderGlyph icon={folder.icon} color={folder.color} />
             <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-            {hasFolderActivity ? (
-              <span
-                data-testid={`sidebar-realm-folder-activity:${folder.id}`}
-                aria-label={activityLabelParts.join(" · ")}
-                className="inline-flex shrink-0 items-center gap-1.5 text-2xs font-normal tabular-nums text-sidebar-muted-foreground group-hover/realm-folder:hidden"
-              >
-                {activityCounts.needsInput > 0 ? (
-                  <span className="inline-flex items-center gap-0.5">
-                    <span className="size-1.5 rounded-full bg-warning" />
-                    <span>{activityCounts.needsInput}</span>
-                  </span>
-                ) : null}
-                {activityCounts.working > 0 ? (
-                  <span className="inline-flex items-center gap-0.5">
-                    <span className="size-1.5 rounded-full bg-info" />
-                    <span>{activityCounts.working}</span>
-                  </span>
-                ) : null}
-                {activityCounts.done > 0 ? (
-                  <span className="inline-flex items-center gap-0.5">
-                    <span className="size-1.5 rounded-full bg-success" />
-                    <span>{activityCounts.done}</span>
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
+            <RealmActivityCountBadges
+              counts={activityCounts}
+              testId={`sidebar-realm-folder-activity:${folder.id}`}
+              className="group-hover/realm-folder:hidden"
+            />
           </button>
           <span className="absolute inset-y-0 right-0.5 flex items-center opacity-0 transition-opacity group-hover/realm-folder:opacity-100 focus-within:opacity-100">
             <Button
@@ -806,12 +1048,22 @@ function SidebarFoldersHierarchySection(props: {
             </Button>
           </span>
         </div>
-        {!isCollapsed && (folder.folders.length > 0 || folder.projects.length > 0) ? (
-          <div className="ml-2 border-l border-sidebar-border/60 pl-1">
+        {!isCollapsed && hasChildren ? (
+          <div className="ml-2.5 border-l border-sidebar-border/70 pl-2">
             <ul className="flex flex-col gap-0.5">
-              {folder.folders.map(renderFolderNode)}
+              {folder.folders.map((child) => renderFolderNode(child, true))}
               {folder.projects.map((projectNode) =>
-                renderProjectNode(projectNode, folder.id, folderHomeProjectKeys),
+                renderProjectNode(projectNode, folder.id, folderHomeProjectKeys, true),
+              )}
+              {folder.orphanThreads.map((thread) =>
+                renderThreadNode({
+                  thread,
+                  projectKey: `${thread.environmentId}:${thread.projectId}`,
+                  containerFolderId: folder.id,
+                  siblingThreadKeys: folderOrphanKeys,
+                  parentRowId: `realm-folder:${folder.id}`,
+                  isNested: true,
+                }),
               )}
             </ul>
           </div>
@@ -823,7 +1075,26 @@ function SidebarFoldersHierarchySection(props: {
   const rootHomeProjectKeys = props.tree.rootProjects
     .filter((projectNode) => !projectNode.isOverrideSlice)
     .map((projectNode) => projectNode.group.projectKey);
-  const isEmpty = props.tree.folders.length === 0 && props.tree.rootProjects.length === 0;
+  const rootOrphanKeys = props.tree.rootOrphanThreads.map((thread) =>
+    scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+  );
+  const isEmpty =
+    props.tree.folders.length === 0 &&
+    props.tree.rootProjects.length === 0 &&
+    props.tree.rootOrphanThreads.length === 0;
+  const handleRootDrop = (event: DragEvent<HTMLElement>) => {
+    const payload = readRealmDragPayload(event, props.dragPayload);
+    setDropTarget(null);
+    if (!payload) return;
+    event.preventDefault();
+    if (payload.kind === "project") {
+      props.onDropProjectOnFolder(payload.projectKey, null);
+    } else if (payload.kind === "thread") {
+      props.onDropThreadOnFolder(payload.threadKey, null);
+    } else {
+      props.onDropFolderOnRoot(payload.folderId);
+    }
+  };
 
   return (
     <div data-testid="sidebar-realm-folders-section" className="flex min-h-0 flex-1 flex-col">
@@ -839,17 +1110,7 @@ function SidebarFoldersHierarchySection(props: {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           if (dropTarget?.kind === "root") setDropTarget(null);
         }}
-        onDrop={(event) => {
-          const payload = readRealmDragPayload(event, props.dragPayload);
-          setDropTarget(null);
-          if (!payload) return;
-          event.preventDefault();
-          if (payload.kind === "project") {
-            props.onDropProjectOnFolder(payload.projectKey, null);
-          } else {
-            props.onDropFolderOnFolder(payload.folderId, null);
-          }
-        }}
+        onDrop={handleRootDrop}
         className={cn(
           "flex shrink-0 items-center gap-0.5 rounded-md",
           activeDropTarget?.kind === "root" &&
@@ -858,7 +1119,7 @@ function SidebarFoldersHierarchySection(props: {
       >
         <div className="min-w-0 flex-1">
           <CollapsibleSectionHeader expanded={!props.collapsed} onClick={props.onToggleCollapsed}>
-            {gt({ context: "sidebar virtual folders section" })`Folders`}
+            {gt({ context: "sidebar virtual folders section" })`Virtual Folders`}
           </CollapsibleSectionHeader>
         </div>
         <Button
@@ -888,17 +1149,7 @@ function SidebarFoldersHierarchySection(props: {
             if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
             if (dropTarget?.kind === "root") setDropTarget(null);
           }}
-          onDrop={(event) => {
-            const payload = readRealmDragPayload(event, props.dragPayload);
-            setDropTarget(null);
-            if (!payload) return;
-            event.preventDefault();
-            if (payload.kind === "project") {
-              props.onDropProjectOnFolder(payload.projectKey, null);
-            } else {
-              props.onDropFolderOnFolder(payload.folderId, null);
-            }
-          }}
+          onDrop={handleRootDrop}
           className="h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]"
         >
           <div className="pb-1">
@@ -913,12 +1164,45 @@ function SidebarFoldersHierarchySection(props: {
               </p>
             ) : (
               <ul className="flex flex-col gap-0.5">
-                {props.tree.folders.map(renderFolderNode)}
+                {props.tree.folders.map((folder) => renderFolderNode(folder, false))}
                 {props.tree.rootProjects.map((projectNode) =>
-                  renderProjectNode(projectNode, null, rootHomeProjectKeys),
+                  renderProjectNode(projectNode, null, rootHomeProjectKeys, false),
+                )}
+                {props.tree.rootOrphanThreads.map((thread) =>
+                  renderThreadNode({
+                    thread,
+                    projectKey: `${thread.environmentId}:${thread.projectId}`,
+                    containerFolderId: null,
+                    siblingThreadKeys: rootOrphanKeys,
+                    parentRowId: "realm-root",
+                    isNested: false,
+                  }),
                 )}
               </ul>
             )}
+            {props.dragPayload !== null ? (
+              <div
+                data-testid="sidebar-realm-root-drop-footer"
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  event.dataTransfer.dropEffect = "move";
+                  setDropTargetIfChanged({ kind: "root" });
+                }}
+                onDrop={(event) => {
+                  event.stopPropagation();
+                  handleRootDrop(event);
+                }}
+                className={cn(
+                  "mt-1.5 rounded-md border border-dashed px-2 py-1 text-center text-2xs transition-colors",
+                  activeDropTarget?.kind === "root"
+                    ? "border-ring bg-sidebar-row-selected/70 text-sidebar-foreground"
+                    : "border-sidebar-border/80 text-sidebar-muted-foreground",
+                )}
+              >
+                <T>Drop here to move to root</T>
+              </div>
+            ) : null}
           </div>
         </ScrollArea>
       ) : null}
@@ -945,22 +1229,12 @@ function SidebarRealmActivitySection(props: {
 }) {
   const gt = useGT();
 
-  const openCount =
-    props.buckets.needsInput.length + props.buckets.working.length + props.buckets.inbox.length;
-  const totalCount = openCount + props.buckets.snoozed.length + props.settledCount;
+  const inboxThreads = [...props.buckets.needsInput, ...props.buckets.inbox];
+  const inboxCount = inboxThreads.length;
+  const totalCount =
+    inboxCount + props.buckets.working.length + props.buckets.snoozed.length + props.settledCount;
 
-  const subSections = [
-    {
-      id: "needs-input",
-      collapseKey: "activity:needs-input",
-      label: gt({ context: "sidebar activity subsection" })`Needs input`,
-      threads: props.buckets.needsInput,
-      displayCount: props.buckets.needsInput.length,
-      rowSection: "active" as const,
-      defaultCollapsed: false,
-      dotClassName: "bg-warning",
-      allowShowInFolders: true,
-    },
+  const shelves = [
     {
       id: "working",
       collapseKey: "activity:working",
@@ -970,17 +1244,6 @@ function SidebarRealmActivitySection(props: {
       rowSection: "working" as const,
       defaultCollapsed: false,
       dotClassName: "bg-info",
-      allowShowInFolders: true,
-    },
-    {
-      id: "inbox",
-      collapseKey: "activity:inbox",
-      label: gt({ context: "sidebar dynamic activity section" })`Inbox`,
-      threads: props.buckets.inbox,
-      displayCount: props.buckets.inbox.length,
-      rowSection: "active" as const,
-      defaultCollapsed: false,
-      dotClassName: null,
       allowShowInFolders: true,
     },
     {
@@ -1007,15 +1270,47 @@ function SidebarRealmActivitySection(props: {
     },
   ];
 
+  const renderDockThreadRow = (
+    thread: EnvironmentThreadShell,
+    rowSection: "active" | "working" | "snoozed" | "settled",
+    allowShowInFolders: boolean,
+  ) => {
+    if (!allowShowInFolders) {
+      return props.renderThreadRow(thread, rowSection);
+    }
+    const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+    return (
+      <li key={key} className="group/inbox-row relative list-none">
+        <ul role="presentation" className="flex flex-col">
+          {props.renderThreadRow(thread, rowSection)}
+        </ul>
+        <span className="pointer-events-auto absolute right-1.5 bottom-1.5 z-10 rounded-md border border-sidebar-border/60 bg-sidebar/95 opacity-0 shadow-xs transition-opacity group-hover/inbox-row:opacity-100 focus-within:opacity-100">
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost-muted"
+            aria-label={gt`Show in Virtual Folders`}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onShowInFolders(key);
+            }}
+          >
+            <LocateFixedIcon className="size-3" />
+          </Button>
+        </span>
+      </li>
+    );
+  };
+
   return (
     <div data-testid="sidebar-realm-activity-dock" className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0">
         <CollapsibleSectionHeader
           expanded={!props.collapsed}
           onClick={props.onToggleCollapsed}
-          accessory={<span className="shrink-0 tabular-nums">{openCount}</span>}
+          accessory={<span className="shrink-0 tabular-nums">{inboxCount}</span>}
         >
-          {gt({ context: "sidebar dynamic activity section" })`Activity`}
+          {gt({ context: "sidebar dynamic activity section" })`Inbox`}
         </CollapsibleSectionHeader>
       </div>
       {!props.collapsed ? (
@@ -1032,7 +1327,15 @@ function SidebarRealmActivitySection(props: {
             className="h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]"
           >
             <div className="flex flex-col gap-1 pb-1">
-              {subSections.map((sub) => {
+              {inboxThreads.length > 0 ? (
+                <ul
+                  data-testid="sidebar-realm-activity-group:inbox"
+                  className="flex flex-col gap-px"
+                >
+                  {inboxThreads.map((thread) => renderDockThreadRow(thread, "active", true))}
+                </ul>
+              ) : null}
+              {shelves.map((sub) => {
                 if (sub.displayCount === 0) return null;
                 const isCollapsed =
                   props.collapsedMap[sub.collapseKey] === undefined
@@ -1071,35 +1374,9 @@ function SidebarRealmActivitySection(props: {
                     </button>
                     {!isCollapsed ? (
                       <ul className="flex flex-col gap-px">
-                        {sub.threads.map((thread) => {
-                          if (!sub.allowShowInFolders) {
-                            return props.renderThreadRow(thread, sub.rowSection);
-                          }
-                          const key = scopedThreadKey(
-                            scopeThreadRef(thread.environmentId, thread.id),
-                          );
-                          return (
-                            <li key={key} className="group/inbox-row relative list-none">
-                              <ul role="presentation" className="flex flex-col">
-                                {props.renderThreadRow(thread, sub.rowSection)}
-                              </ul>
-                              <span className="pointer-events-auto absolute right-1.5 bottom-1.5 z-10 rounded-md border border-sidebar-border/60 bg-sidebar/95 opacity-0 shadow-xs transition-opacity group-hover/inbox-row:opacity-100 focus-within:opacity-100">
-                                <Button
-                                  type="button"
-                                  size="icon-xs"
-                                  variant="ghost-muted"
-                                  aria-label={gt`Show in Folders`}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    props.onShowInFolders(key);
-                                  }}
-                                >
-                                  <LocateFixedIcon className="size-3" />
-                                </Button>
-                              </span>
-                            </li>
-                          );
-                        })}
+                        {sub.threads.map((thread) =>
+                          renderDockThreadRow(thread, sub.rowSection, sub.allowShowInFolders),
+                        )}
                         {showMoreSettled ? (
                           <li className="list-none">
                             <button
@@ -1347,6 +1624,9 @@ export function SidebarRealmsWorkspace(props: {
   const realmDefaultThreadOverrides = usePrimarySettings(
     (settings) => settings.realmDefaultThreadOverrides,
   );
+  const realmDefaultThreadOrder = usePrimarySettings(
+    (settings) => settings.realmDefaultThreadOrder,
+  );
   const realmCollapsedSections = useRealmUiStore((store) => store.realmCollapsedSections);
   const setRealmSectionCollapsed = useRealmUiStore((store) => store.setRealmSectionCollapsed);
   const toggleRealmSectionCollapsed = useRealmUiStore((store) => store.toggleRealmSectionCollapsed);
@@ -1402,6 +1682,7 @@ export function SidebarRealmsWorkspace(props: {
     defaultFolders: realmDefaultFolders,
     defaultProjectOrder: realmDefaultProjectOrder,
     defaultThreadOverrides: realmDefaultThreadOverrides,
+    defaultThreadOrder: realmDefaultThreadOrder,
     projectGroups: props.projectGroups,
     openThreads: [
       ...props.pinnedThreads.filter((thread) => thread.settledOverride !== "settled"),
@@ -1488,14 +1769,70 @@ export function SidebarRealmsWorkspace(props: {
     updatePrimarySettings(patch);
   };
 
-  const handleDropFolderOnFolder = (folderId: string, targetFolderId: string | null) => {
+  const handleDropFolderOnRoot = (folderId: string) => {
     setDragPayload(null);
-    if (targetFolderId !== null) setRealmSectionCollapsed(`folder:${targetFolderId}`, false);
     updatePrimarySettings(
-      patchScopedFolders(folderScope, (folders) =>
-        moveFolderInList(folders, folderId, targetFolderId),
+      patchScopedFolders(folderScope, (folders) => moveFolderInList(folders, folderId, null)),
+    );
+  };
+
+  const handleDropFolderOnFolder = (input: {
+    readonly folderId: string;
+    readonly targetFolderId: string;
+    readonly placement: RealmFolderDropPlacement;
+  }) => {
+    setDragPayload(null);
+    if (input.placement === "inside") {
+      setRealmSectionCollapsed(`folder:${input.targetFolderId}`, false);
+    }
+    updatePrimarySettings(
+      patchScopedFolders(folderScope, (folders) => placeFolderInList(folders, input)),
+    );
+  };
+
+  const handleDropThreadOnFolder = (threadKey: string, folderId: string | null) => {
+    setDragPayload(null);
+    if (folderId !== null) setRealmSectionCollapsed(`folder:${folderId}`, false);
+    updatePrimarySettings(
+      patchThreadFolderOverride(
+        {
+          activeRealmId: activeRealm?.id ?? null,
+          realms,
+          defaultThreadOverrides: realmDefaultThreadOverrides,
+        },
+        threadKey,
+        folderId,
       ),
     );
+  };
+
+  const handleDropThreadOnThread = (input: {
+    readonly threadKey: string;
+    readonly targetThreadKey: string;
+    readonly sourceFolderId: string | null;
+    readonly targetFolderId: string | null;
+    readonly placement: RealmProjectDropPlacement;
+    readonly visibleSiblingThreadKeys: ReadonlyArray<string>;
+  }) => {
+    setDragPayload(null);
+    const patch = patchReorderThread(
+      {
+        activeRealmId: activeRealm?.id ?? null,
+        realms,
+        defaultThreadOrder: realmDefaultThreadOrder,
+        defaultThreadOverrides: realmDefaultThreadOverrides,
+      },
+      {
+        threadKey: input.threadKey,
+        targetThreadKey: input.targetThreadKey,
+        placement: input.placement,
+        visibleSiblingThreadKeys: input.visibleSiblingThreadKeys,
+        ...(input.sourceFolderId !== input.targetFolderId
+          ? { targetFolderOverride: input.targetFolderId }
+          : {}),
+      },
+    );
+    if (patch !== null) updatePrimarySettings(patch);
   };
 
   const handleFolderContextMenu = useStableCallback(
@@ -1575,7 +1912,7 @@ export function SidebarRealmsWorkspace(props: {
             initialColor: folder.color ?? null,
           });
         } else if (clicked.value === "move-to-root") {
-          handleDropFolderOnFolder(folder.id, null);
+          handleDropFolderOnRoot(folder.id);
         } else if (clicked.value === "delete") {
           updatePrimarySettings(
             patchDeleteScopedFolder(
@@ -1781,7 +2118,10 @@ export function SidebarRealmsWorkspace(props: {
             onDragEndPayload={() => setDragPayload(null)}
             onDropProjectOnFolder={handleDropProjectOnFolder}
             onDropProjectOnProject={handleDropProjectOnProject}
+            onDropFolderOnRoot={handleDropFolderOnRoot}
             onDropFolderOnFolder={handleDropFolderOnFolder}
+            onDropThreadOnFolder={handleDropThreadOnFolder}
+            onDropThreadOnThread={handleDropThreadOnThread}
             onFolderContextMenu={handleFolderContextMenu}
             onProjectContextMenu={handleProjectContextMenu}
             onNewThreadInProject={props.onNewThreadInProject}

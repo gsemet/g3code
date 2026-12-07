@@ -35,12 +35,16 @@ export type RealmThreadOverrides = typeof RealmThreadOverrides.Type;
 export const RealmProjectOrder = Schema.Array(TrimmedNonEmptyString);
 export type RealmProjectOrder = typeof RealmProjectOrder.Type;
 
+export const RealmThreadOrder = Schema.Array(TrimmedNonEmptyString);
+export type RealmThreadOrder = typeof RealmThreadOrder.Type;
+
 export const RealmConfig = Schema.Struct({
   id: TrimmedNonEmptyString,
   name: TrimmedNonEmptyString,
   projectKeys: Schema.Array(TrimmedNonEmptyString),
   folders: Schema.optionalKey(RealmFolderConfigs),
   threadOverrides: Schema.optionalKey(RealmThreadOverrides),
+  threadOrder: Schema.optionalKey(RealmThreadOrder),
 });
 export type RealmConfig = typeof RealmConfig.Type;
 
@@ -51,3 +55,4 @@ export const DEFAULT_REALMS: ReadonlyArray<RealmConfig> = [];
 export const DEFAULT_REALM_FOLDERS: ReadonlyArray<RealmFolderConfig> = [];
 export const DEFAULT_REALM_THREAD_OVERRIDES: Readonly<Record<string, string | null>> = {};
 export const DEFAULT_REALM_PROJECT_ORDER: ReadonlyArray<string> = [];
+export const DEFAULT_REALM_THREAD_ORDER: ReadonlyArray<string> = [];

@@ -18,7 +18,6 @@ import { useSearchableSetting } from "./settingsSearch";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
 const PREVIEW_META = {
-  branch: "feat/oauth · 2m",
   apiServer: "api-server · 2m",
   webApp: "web-app · 6m",
   ossCli: "oss-cli · 14m",
@@ -138,7 +137,7 @@ function SidebarLabsPreview(props: {
             <>
               <MiniResizeDivider />
               <div className="flex flex-col gap-0.5">
-                <MiniSectionHeader label={gt`Folders`} />
+                <MiniSectionHeader label={gt`Virtual Folders`} />
                 <div className="flex items-center justify-between gap-1 rounded-md px-1.5 py-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <ChevronDownIcon
@@ -163,28 +162,33 @@ function SidebarLabsPreview(props: {
                     </span>
                   </span>
                 </div>
-                <div className="flex flex-col gap-0.5 pl-3">
-                  <div className="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-sidebar-foreground/90">
-                    <ChevronDownIcon
-                      aria-hidden
-                      className="size-2.5 shrink-0 text-sidebar-muted-foreground"
-                    />
-                    <FolderIcon
-                      aria-hidden
-                      className="size-3 shrink-0 text-sidebar-muted-foreground"
-                    />
-                    <span className="truncate font-medium">api-server</span>
+                <div className="ml-2.5 flex flex-col gap-0.5 border-l border-sidebar-border/70 pl-2">
+                  <div className="flex items-center justify-between gap-1 rounded-md px-1.5 py-0.5 text-sidebar-foreground/90">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <ChevronDownIcon
+                        aria-hidden
+                        className="size-2.5 shrink-0 text-sidebar-muted-foreground"
+                      />
+                      <FolderIcon
+                        aria-hidden
+                        className="size-3 shrink-0 text-sidebar-muted-foreground"
+                      />
+                      <span className="truncate font-medium">api-server</span>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-0.5 text-3xs tabular-nums text-sidebar-muted-foreground">
+                      <span className="size-1.5 rounded-full bg-warning" />1
+                    </span>
                   </div>
-                  <div className="pl-3">
-                    <div className="flex flex-col gap-0.5 rounded-md bg-accent/70 px-1.5 py-1">
-                      <div className="flex items-center gap-1.5">
+                  <div className="ml-2.5 border-l border-sidebar-border/70 pl-2">
+                    <div className="flex items-center justify-between gap-1.5 rounded-md bg-accent/70 px-1.5 py-0.5">
+                      <span className="flex min-w-0 items-center gap-1.5">
                         <span className="size-1.5 shrink-0 rounded-full bg-warning" />
                         <span className="truncate font-medium">
                           <T>Migrate OAuth tokens</T>
                         </span>
-                      </div>
-                      <span className="truncate pl-3 text-3xs text-sidebar-muted-foreground">
-                        {PREVIEW_META.branch}
+                      </span>
+                      <span className="shrink-0 text-3xs tabular-nums text-sidebar-muted-foreground">
+                        2m
                       </span>
                     </div>
                   </div>
@@ -195,20 +199,26 @@ function SidebarLabsPreview(props: {
                     <FolderIcon aria-hidden className="size-3 shrink-0" />
                     <span className="truncate">web-app</span>
                   </span>
-                  <span className="size-1.5 shrink-0 rounded-full bg-success" />
+                  <span className="inline-flex shrink-0 items-center gap-0.5 text-3xs tabular-nums">
+                    <span className="size-1.5 rounded-full bg-info" />2
+                  </span>
                 </div>
               </div>
 
               <MiniResizeDivider />
 
               <div className="flex flex-col gap-0.5">
-                <MiniSectionHeader label={gt`Activity`} count="6" />
-                <div className="flex items-center justify-between px-2 py-0.5 text-3xs">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-warning" />
-                    <T>Needs input</T>
+                <MiniSectionHeader label={gt`Inbox`} count="1" />
+                <div className="flex flex-col gap-0.5 rounded-md bg-accent/70 px-1.5 py-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-1.5 shrink-0 rounded-full bg-warning" />
+                    <span className="truncate font-medium">
+                      <T>Migrate OAuth tokens</T>
+                    </span>
+                  </div>
+                  <span className="truncate pl-3 text-3xs text-sidebar-muted-foreground">
+                    {PREVIEW_META.apiServer}
                   </span>
-                  <span className="tabular-nums text-sidebar-muted-foreground">1</span>
                 </div>
                 <div className="flex items-center justify-between px-2 py-0.5 text-3xs">
                   <span className="flex items-center gap-1.5">
@@ -216,13 +226,6 @@ function SidebarLabsPreview(props: {
                     <T>Working</T>
                   </span>
                   <span className="tabular-nums text-sidebar-muted-foreground">2</span>
-                </div>
-                <div className="flex items-center justify-between px-2 py-0.5 text-3xs text-sidebar-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-success" />
-                    <T>Inbox</T>
-                  </span>
-                  <span className="tabular-nums">3</span>
                 </div>
                 <div className="flex items-center justify-between px-2 py-0.5 text-3xs text-sidebar-muted-foreground/80">
                   <T>Settled</T>
@@ -365,13 +368,18 @@ export function RealmsLabsSection() {
       <SettingsRow
         {...searchableSetting("virtual-folders")}
         devicePreference
-        description={gt`Replace the flat thread list with resizable Pinned, nested Folders (with custom icons, colors, and live activity counts), and a docked Activity section.`}
+        description={gt`Organize projects and active threads in nested Virtual Folders above the standard Inbox, Working, Snoozed, and Settled view. Enabling this disables Boring sidebar.`}
         control={
           <Switch
             checked={settings.virtualFoldersEnabled}
-            onCheckedChange={(checked) =>
-              updateSettings({ virtualFoldersEnabled: Boolean(checked) })
-            }
+            onCheckedChange={(checked) => {
+              const enabled = Boolean(checked);
+              updateSettings(
+                enabled
+                  ? { virtualFoldersEnabled: true, boringSidebarEnabled: false }
+                  : { virtualFoldersEnabled: false },
+              );
+            }}
             aria-label={gt`Virtual project folders`}
           />
         }
