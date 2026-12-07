@@ -1,6 +1,6 @@
 name: G3code Desktop Build (macOS & Windows)
 
-# Fork-only desktop release workflow for gsemet/t3code.
+# Fork-only desktop release workflow for gsemet/g3code.
 # Builds only macOS (arm64) and Windows (x64) desktop installers on standard
 # GitHub-hosted runners and publishes them to a GitHub pre-release + workflow
 # artifacts. Upstream workflows stay untouched for zero-conflict rebases.
@@ -19,11 +19,11 @@ on:
       mac_runner:
         description: "GitHub-hosted macOS arm64 runner image"
         required: false
-        default: macos-26
+        default: macos-15
         type: choice
         options:
-          - macos-26
           - macos-15
+          - macos-26
 
 permissions:
   contents: read
@@ -35,7 +35,7 @@ concurrency:
 jobs:
   build_bundle:
     name: Build JS bundle
-    if: github.repository == 'gsemet/t3code'
+    if: github.repository == 'gsemet/g3code'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -110,8 +110,8 @@ jobs:
   desktop_mac_arm64:
     name: Build macOS arm64
     needs: [build_bundle]
-    if: github.repository == 'gsemet/t3code'
-    runs-on: ${{ inputs.mac_runner || 'macos-26' }}
+    if: github.repository == 'gsemet/g3code'
+    runs-on: ${{ inputs.mac_runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -262,7 +262,7 @@ jobs:
   desktop_win_x64:
     name: Build Windows x64
     needs: [build_bundle]
-    if: github.repository == 'gsemet/t3code'
+    if: github.repository == 'gsemet/g3code'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -407,7 +407,7 @@ jobs:
   publish_release:
     name: Publish GitHub Pre-release
     needs: [build_bundle, desktop_mac_arm64, desktop_win_x64]
-    if: always() && github.repository == 'gsemet/t3code' && needs.build_bundle.result == 'success' && (needs.desktop_mac_arm64.result == 'success' || needs.desktop_win_x64.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish_release != false)
+    if: always() && github.repository == 'gsemet/g3code' && needs.build_bundle.result == 'success' && (needs.desktop_mac_arm64.result == 'success' || needs.desktop_win_x64.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish_release != false)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
