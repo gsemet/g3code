@@ -45,6 +45,16 @@ import {
 } from "./model.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ProjectScript, type ProjectMutation } from "./project.ts";
+import {
+  DEFAULT_REALM_FOLDERS,
+  DEFAULT_REALM_PROJECT_ORDER,
+  DEFAULT_REALM_THREAD_OVERRIDES,
+  DEFAULT_REALMS,
+  RealmConfigs,
+  RealmFolderConfigs,
+  RealmProjectOrder,
+  RealmThreadOverrides,
+} from "./realms.ts";
 import { DEFAULT_RUNTIME_MODE, RuntimeMode } from "./providerPolicy.ts";
 import { BrowserProfile, BrowserProfileId, DEFAULT_BROWSER_PROFILE_ID } from "./browserProfile.ts";
 import {
@@ -571,6 +581,8 @@ export const ClientSettingsSchema = Schema.Struct({
   threadPopoutWindowsEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
+  realmsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  virtualFoldersEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   toolCallVisibility: ToolCallVisibility.pipe(
     Schema.withDecodingDefault(Effect.succeed("showAll" as const)),
   ),
@@ -1559,6 +1571,16 @@ export const ServerSettings = Schema.Struct({
   snoozePresets: SnoozePresetSettings.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SNOOZE_PRESETS)),
   ),
+  realms: RealmConfigs.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_REALMS))),
+  realmDefaultFolders: RealmFolderConfigs.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_REALM_FOLDERS)),
+  ),
+  realmDefaultProjectOrder: RealmProjectOrder.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_REALM_PROJECT_ORDER)),
+  ),
+  realmDefaultThreadOverrides: RealmThreadOverrides.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_REALM_THREAD_OVERRIDES)),
+  ),
   /** Clients hide threads with these tags while `hideTaggedThreads` is on. Bad entries drop alone, so a hand edit cannot reset settings. */
   hiddenThreadTags: Schema.Array(Schema.Unknown).pipe(
     Schema.decodeTo(
@@ -2276,6 +2298,10 @@ export const ServerSettingsPatch = Schema.Struct({
   autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   snoozePresets: Schema.optionalKey(SnoozePresetSettings),
+  realms: Schema.optionalKey(RealmConfigs),
+  realmDefaultFolders: Schema.optionalKey(RealmFolderConfigs),
+  realmDefaultProjectOrder: Schema.optionalKey(RealmProjectOrder),
+  realmDefaultThreadOverrides: Schema.optionalKey(RealmThreadOverrides),
   hiddenThreadTags: Schema.optionalKey(Schema.Array(Schema.String)),
   hideTaggedThreads: Schema.optionalKey(Schema.Boolean),
   guestSharingEnabled: Schema.optionalKey(Schema.Boolean),
@@ -2507,6 +2533,8 @@ export const ClientSettingsPatch = Schema.Struct({
   boringSidebarEnabled: Schema.optionalKey(Schema.Boolean),
   boringSidebarMultilineRows: Schema.optionalKey(Schema.Boolean),
   threadPopoutWindowsEnabled: Schema.optionalKey(Schema.Boolean),
+  realmsEnabled: Schema.optionalKey(Schema.Boolean),
+  virtualFoldersEnabled: Schema.optionalKey(Schema.Boolean),
   toolCallVisibility: Schema.optionalKey(ToolCallVisibility),
   screenReaderAnnouncements: Schema.optionalKey(ScreenReaderAnnouncements),
   screenReaderWindowTitle: Schema.optionalKey(Schema.Boolean),
