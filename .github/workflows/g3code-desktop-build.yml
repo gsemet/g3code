@@ -103,7 +103,7 @@ jobs:
     name: Build macOS arm64
     needs: [build_bundle]
     if: github.repository == 'gsemet/t3code'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Checkout
