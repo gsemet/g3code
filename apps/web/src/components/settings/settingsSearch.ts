@@ -560,6 +560,20 @@ const SETTINGS_SEARCH_ITEMS = [
     targetId: "boring-sidebar",
     searchTerms: [msg("beta boring sidebar folder rows multiline branch pull request details")],
   },
+  {
+    id: "realms",
+    title: msg("Realms"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta realms workspaces project isolation silence notifications switcher")],
+  },
+  {
+    id: "virtual-folders",
+    title: msg("Virtual project folders"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta virtual folders nested hierarchy docked activity resizable panes icons colors"),
+    ],
+  },
 
   {
     id: "tool-call-visibility",

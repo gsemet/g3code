@@ -6,6 +6,9 @@ import { m, type MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
   | "find"
+  | "show-in-folders"
+  | "move-to-folder"
+  | `move-to-folder:${string}`
   | "new-thread-on-branch"
   | "filter-by-project"
   | "turn-into-project"
@@ -100,6 +103,12 @@ export interface ThreadActionMenuState {
   /** Settle, snooze and their undo stay available until the host denies the operate scope. */
   readonly canTriage?: boolean;
   readonly canFind?: boolean;
+  readonly canShowInFolders?: boolean;
+  readonly folderMoveTargets?: ReadonlyArray<{
+    readonly id: string;
+    readonly label: string;
+    readonly checked: boolean;
+  }> | null;
   /** False where no inline title editor is rendered, such as sidebar search results. */
   readonly canRename?: boolean;
   readonly branch: string | null;
@@ -136,8 +145,10 @@ export interface ThreadActionMenuState {
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
 export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean {
+  if (action === "move-to-folder" || action.startsWith("move-to-folder:")) return false;
   return ![
     "find",
+    "show-in-folders",
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
@@ -177,6 +188,29 @@ export function buildThreadActionMenuItems(
   const items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.canFind
       ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
+      : []),
+    ...(state.canShowInFolders
+      ? [
+          {
+            id: "show-in-folders" as const,
+            label: resolve(msg("Show in Folders")),
+            icon: "folder-tree",
+          },
+        ]
+      : []),
+    ...(state.folderMoveTargets && state.folderMoveTargets.length > 0
+      ? [
+          {
+            id: "move-to-folder" as const,
+            label: resolve(msg("Move to folder")),
+            icon: "folder",
+            children: state.folderMoveTargets.map((target) => ({
+              id: `move-to-folder:${target.id}` as const,
+              label: target.label,
+              checked: target.checked,
+            })),
+          },
+        ]
       : []),
     ...(state.branch
       ? [
