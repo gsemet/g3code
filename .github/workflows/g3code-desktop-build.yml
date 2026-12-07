@@ -103,7 +103,7 @@ jobs:
     name: Build macOS arm64
     needs: [build_bundle]
     if: github.repository == 'gsemet/t3code'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -186,6 +186,19 @@ jobs:
         if: steps.resource_monitor_cache.outputs.cache-hit != 'true'
         shell: bash
         run: cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target aarch64-apple-darwin
+
+      - name: Select Xcode 26 for Apple Speech helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode_26="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [[ -z "$xcode_26" ]]; then
+            ls -d /Applications/Xcode*.app || true
+            echo "::error::No Xcode 26 installation found on runner." >&2
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode_26/Contents/Developer"
+          xcodebuild -version
 
       - name: Build macOS desktop artifact
         shell: bash
