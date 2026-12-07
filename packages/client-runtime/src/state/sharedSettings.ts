@@ -15,6 +15,7 @@ const SHARED_SERVER_SETTING_KEYS = [
   "realmDefaultFolders",
   "realmDefaultProjectOrder",
   "realmDefaultThreadOverrides",
+  "realmDefaultThreadOrder",
   "newWorktreesStartFromOrigin",
   "sourceControlWritingStyle",
   "textGenerationModelSelection",

@@ -69,7 +69,14 @@ function BoringSidebarRow() {
       control={
         <Switch
           checked={settings.boringSidebarEnabled}
-          onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
+          onCheckedChange={(checked) => {
+            const enabled = Boolean(checked);
+            updateSettings(
+              enabled
+                ? { boringSidebarEnabled: true, virtualFoldersEnabled: false }
+                : { boringSidebarEnabled: false },
+            );
+          }}
           aria-label={gt`Boring sidebar (group by project)`}
         />
       }

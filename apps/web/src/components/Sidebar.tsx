@@ -3332,9 +3332,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const isCard = section === "active" || section === "pinned" || section === "working";
     const rowVariant = folderRow
-      ? folderRowsMultiline || virtualFoldersEnabled
-        ? "folder-multiline"
-        : "folder"
+      ? virtualFoldersEnabled
+        ? "folder"
+        : folderRowsMultiline
+          ? "folder-multiline"
+          : "folder"
       : isCard
         ? "card"
         : "slim";
