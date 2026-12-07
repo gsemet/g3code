@@ -427,24 +427,78 @@ jobs:
           name: g3code-win-x64
           path: release-assets
 
+      - name: Generate release notes with diff since upstream
+        shell: bash
+        env:
+          SHORT_SHA: ${{ needs.build_bundle.outputs.short_sha }}
+          MAC_RESULT: ${{ needs.desktop_mac_arm64.result }}
+          WIN_RESULT: ${{ needs.desktop_win_x64.result }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+          (
+            cd release-meta
+            git init -q .
+            git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+            git remote add upstream "https://github.com/pingdotgg/t3code.git"
+            git fetch -q --no-tags --filter=blob:none --shallow-since="60 days ago" origin "${GITHUB_SHA}"
+            git fetch -q --no-tags --filter=blob:none --shallow-since="60 days ago" upstream +refs/heads/main:refs/remotes/upstream/main
+            if ! base_sha="$(git merge-base refs/remotes/upstream/main "${GITHUB_SHA}" 2>/dev/null)"; then
+              git fetch -q --no-tags --filter=blob:none origin "${GITHUB_SHA}"
+              git fetch -q --no-tags --filter=blob:none upstream +refs/heads/main:refs/remotes/upstream/main
+              base_sha="$(git merge-base refs/remotes/upstream/main "${GITHUB_SHA}")"
+            fi
+            base_short="$(git rev-parse --short=10 "$base_sha")"
+            base_subject="$(git log -1 --format='%s' "$base_sha")"
+            commit_count="$(git rev-list --count "${base_sha}..${GITHUB_SHA}")"
+            commit_list="$(git log --reverse --format='- `%h` %s' "${base_sha}..${GITHUB_SHA}")"
+            diff_stat="$(git diff --stat "${base_sha}..${GITHUB_SHA}")"
+            diff_summary="$(printf '%s\n' "$diff_stat" | tail -n 1 | sed 's/^ *//')"
+            repo_name="${GITHUB_REPOSITORY#*/}"
+
+            {
+              echo "Automated **G3code** fork build from commit \`${SHORT_SHA}\` (macOS arm64: \`${MAC_RESULT}\`, Windows x64: \`${WIN_RESULT}\`)."
+              echo ""
+              echo "### Upstream Base"
+              echo "- Based on [\`pingdotgg/t3code@${base_short}\`](https://github.com/pingdotgg/t3code/commit/${base_sha}) — ${base_subject}"
+              echo "- Full compare: [\`pingdotgg/t3code:${base_short}...${GITHUB_REPOSITORY}:${SHORT_SHA}\`](https://github.com/pingdotgg/t3code/compare/${base_short}...${GITHUB_REPOSITORY_OWNER}:${repo_name}:${SHORT_SHA})"
+              echo ""
+              echo "### Fork Commits Since Upstream (${commit_count})"
+              if [[ -n "$commit_list" ]]; then
+                printf '%s\n' "$commit_list"
+              else
+                echo "_No commits ahead of upstream._"
+              fi
+              echo ""
+              echo "<details>"
+              echo "<summary>Diffstat since upstream (${diff_summary:-0 files changed})</summary>"
+              echo ""
+              echo '```text'
+              printf '%s\n' "$diff_stat"
+              echo '```'
+              echo ""
+              echo "</details>"
+            } > ../release-notes.md
+          )
+          cat release-notes.md
+
       - name: Create or update GitHub Pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build_bundle.outputs.tag }}
           VERSION: ${{ needs.build_bundle.outputs.version }}
-          SHORT_SHA: ${{ needs.build_bundle.outputs.short_sha }}
-          MAC_RESULT: ${{ needs.desktop_mac_arm64.result }}
-          WIN_RESULT: ${{ needs.desktop_win_x64.result }}
         run: |
           set -euo pipefail
           ls -lh release-assets/
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
           else
             gh release create "$TAG" release-assets/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "G3code v$VERSION" \
-              --notes "Automated G3code fork build from commit \`$SHORT_SHA\` (macOS arm64: \`$MAC_RESULT\`, Windows x64: \`$WIN_RESULT\`)." \
+              --notes-file release-notes.md \
               --prerelease
           fi
