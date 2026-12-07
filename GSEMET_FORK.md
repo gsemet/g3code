@@ -1,4 +1,4 @@
-# G3code (`gsemet/t3code`) Fork Guide
+# G3code (`gsemet/g3code`) Fork Guide
 
 **G3code** is a minimal, unofficial personal fork based on the [`pingdotgg/t3code`](https://github.com/pingdotgg/t3code) (`upstream`) source code (not affiliated with or endorsed by T3 Tools, Inc.; see [TRADEMARK.md](TRADEMARK.md)).
 
