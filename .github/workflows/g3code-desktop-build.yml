@@ -16,6 +16,14 @@ on:
         required: false
         default: true
         type: boolean
+      mac_runner:
+        description: "GitHub-hosted macOS arm64 runner image"
+        required: false
+        default: macos-26
+        type: choice
+        options:
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
@@ -103,7 +111,7 @@ jobs:
     name: Build macOS arm64
     needs: [build_bundle]
     if: github.repository == 'gsemet/t3code'
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac_runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
