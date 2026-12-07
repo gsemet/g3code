@@ -35,8 +35,9 @@ Every fork feature MUST converge to the smallest possible footprint in upstream 
 
 ## CI & Platform Priorities
 
-- **Priority targets:** **macOS** and **Windows**.
+- **Priority targets:** **macOS** and **Windows** (built via `.github/workflows/g3code-desktop-build.yml` as `G3code` with `appId` `com.gsemet.g3code`, custom G3 icon, isolated Electron profile `g3code-v2`, and shared `~/.t3` database).
 - Other targets (Linux, mobile, marketing, etc.) may be skipped or omitted in fork CI unless directly needed for a specific feature or an upstream-bound PR.
+- **Release notes & upstream diff:** Every published G3code GitHub release MUST automatically include the full diff since `pingdotgg/t3code` (`upstream/main`): the exact upstream merge-base commit, a GitHub compare link (`pingdotgg/t3code:<base>...gsemet/g3code:<sha>`), the complete list of fork commits since upstream, and the collapsible `git diff --stat` summary. When a partial release is updated (for example after rerunning a platform job), the release notes must be refreshed with the updated build status and diff.
 
 ## Desired Features
 
