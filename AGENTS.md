@@ -1,4 +1,4 @@
-> **Fork notice (`G3code` — `gsemet/t3code`):** Before proposing or implementing changes, read [GSEMET_FORK.md](GSEMET_FORK.md) for this fork's scope, maintenance rules, pushback expectations, git/rebase workflow, and CI priorities.
+> **Fork notice (`G3code` — `gsemet/g3code`):** Before proposing or implementing changes, read [GSEMET_FORK.md](GSEMET_FORK.md) for this fork's scope, maintenance rules, pushback expectations, git/rebase workflow, and CI priorities.
 
 # T3 Code
 
