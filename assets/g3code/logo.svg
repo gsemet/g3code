@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="512" y1="32" x2="512" y2="992" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F3D33"/>
+      <stop offset="52%" stop-color="#08241E"/>
+      <stop offset="100%" stop-color="#04120F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="18%" r="68%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#10B981" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="512" y1="32" x2="512" y2="992" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.55"/>
+      <stop offset="35%" stop-color="#34D399" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="glyphG" x1="250" y1="310" x2="250" y2="730" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6FFF6"/>
+    </linearGradient>
+    <linearGradient id="glyph3" x1="720" y1="310" x2="720" y2="730" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    
+  </defs>
+
+  <g >
+    <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#bg)"/>
+    <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#glow)"/>
+    <rect x="35" y="35" width="954" height="954" rx="212" stroke="url(#rim)" stroke-width="6"/>
+  </g>
+
+  <g transform="translate(30.720000000000027, 30.720000000000027) scale(0.94)">
+    <!-- Bold geometric "G" (left) and emerald "3" (right) -->
+    <text
+      x="508"
+      y="688"
+      text-anchor="middle"
+      font-family="Inter, 'Segoe UI', 'SF Pro Display', system-ui, -apple-system, sans-serif"
+      font-size="470"
+      font-weight="800"
+      letter-spacing="-22"
+    ><tspan fill="url(#glyphG)">G</tspan><tspan fill="url(#glyph3)">3</tspan></text>
+  </g>
+</svg>
