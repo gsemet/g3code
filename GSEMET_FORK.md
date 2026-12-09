@@ -33,6 +33,15 @@ Every fork feature MUST converge to the smallest possible footprint in upstream 
 - **Keep fork-only commits separate:** Isolate fork metadata (`GSEMET_FORK.md`, the pointer in `AGENTS.md`, `G3code` branding/packaging overrides, and fork-specific CI adjustments) in dedicated commits so feature patches stay clean if submitted upstream. Avoid renaming internal code/package identifiers unnecessarily to keep rebases low-friction.
 - **Isolate generated i18n in a disposable final commit:** Keep `apps/web/src/i18n/translations/*.json` updates in the last commit of a patch stack (preserving `HEAD` key order). On rebase against `upstream/main`, drop that commit, rebase code commits cleanly with zero JSON conflicts, then regenerate and normalize translations (`vp run --filter @t3tools/web i18n:generate` + `vp run i18n:check`).
 
+## Custom Frontend Branch (`custom-ui`)
+
+G3code's UI features also run inside the official T3 Code desktop app, through **View → Use Custom Frontend…** (see [docs/user/custom-frontends.md](docs/user/custom-frontends.md)). Use this path for UI work; `main` keeps the standalone `G3code` installers.
+
+- **`apps/web` only.** The installed app and server don't carry fork changes to contracts, server, desktop or `client-runtime`.
+- **Store fork data in the frontend** (`apps/web/src/realmDataStore.ts`), never in `ServerSettings` or `ClientSettings`: official schemas drop keys they don't declare. This data stays on the device.
+- **Base on the installed release**, not `upstream/main`: `git rebase v<version from About T3 Code>`. A newer frontend can expect features the installed app lacks.
+- **Verify:** web typecheck, targeted `vp test run`, then `vp build` in `apps/web` and load `apps/web/dist`.
+
 ## CI & Platform Priorities
 
 - **Priority targets:** **macOS** and **Windows** (built via `.github/workflows/g3code-desktop-build.yml` as `G3code` with `appId` `com.gsemet.g3code`, custom G3 icon, isolated Electron profile `g3code-v2`, and shared `~/.t3` database).
