@@ -1,0 +1,57 @@
+# G3code (`gsemet/g3code`) Fork Guide
+
+**G3code** is a minimal, unofficial personal fork based on the [`pingdotgg/t3code`](https://github.com/pingdotgg/t3code) (`upstream`) source code (not affiliated with or endorsed by T3 Tools, Inc.; see [TRADEMARK.md](TRADEMARK.md)).
+
+## Purpose
+
+- Stay as close to `upstream/main` as possible, adding only the **minimum** set of features/patches genuinely needed.
+- Build every change cleanly enough to be contributed upstream if accepted (keeping [CONTRIBUTING.md](CONTRIBUTING.md) in mind).
+
+## Maintenance Rules
+
+1. **Respect upstream maintainers' choices.** Follow [AGENTS.md](AGENTS.md), upstream architecture, conventions, UI primitives, contracts, and taste. Never fight upstream patterns or introduce parallel abstractions.
+2. **Look for an existing or similar feature first.** Before designing or implementing anything, thoroughly search the codebase for an existing feature, setting, shortcut, RPC, or pattern that already solves the need—or comes close.
+3. **Minimize divergence from upstream.** Prefer the smallest, most localized diff that achieves the goal. Avoid incidental refactors, reformatting, or touching shared files unless strictly necessary so rebases remain low-friction.
+4. **Push back proactively.** When a requested feature overlaps with something upstream already provides, carries high rebase/maintenance cost, or conflicts with upstream design principles, push back directly: explain what already exists, the trade-offs, and a closer-to-upstream alternative. **The fork owner (`gsemet`) always has the final word** once trade-offs are clear.
+
+## Engineering Guardrails for Low-Friction Rebases
+
+Every fork feature MUST converge to the smallest possible footprint in upstream files while meeting T3 Code's highest engineering bar:
+
+- **Own files over upstream edits:** Keep fork logic, React components, dialogs, hooks, contracts, and Zustand stores in dedicated fork-owned modules (`packages/contracts/src/<feature>.ts`, `apps/web/src/<feature>UiStore.ts`, `apps/web/src/lib/<feature>.ts`, `apps/web/src/components/<area>/<Feature>*.tsx`). Upstream hot files (`Sidebar.tsx`, `uiStateStore.ts`, `settings.ts`, `LabsSettingsPanel.tsx`, `ThreadNotificationCoordinator.tsx`) should carry only thin wiring hunks—never move or re-indent large upstream JSX blocks (prefer small primitive extension props such as `SidebarContent.replaceContent`).
+- **Zero speculative schema or dead code:** Persist only fields actively read and written by the feature. Use Effect `Schema.optionalKey` and bounded patterns matching upstream (`project.ts`). Never add SQLite migrations when `ServerSettings` (`SHARED_SERVER_SETTING_KEYS`) or a standalone `localStorage` store suffices.
+- **Reuse native T3 Code controls & lazy assets:** Prefer native context menus and submenus over extra modal dialogs, reuse T3 Code design tokens (`text-2xs`, `text-3xs`, `bg-sidebar`, `bg-accent`, `PROJECT_ICON_COLORS`) with zero arbitrary off-token sizes or raw colors, and lazy-load heavy registries (such as `lucideIconByName`) so the main bundle stays fast.
+- **Guard streaming performance:** Any filter or lookup called on live thread/stream updates (`ThreadNotificationCoordinator`, sidebar lists) must cache derived sets and invalidate only on upstream setting/project/scope changes—never recompute project groups per tick.
+- **Valid semantics & React Compiler hygiene:** Never nest interactive elements (`<button>` inside `<button>`) or invalid list children (`<div>` inside `<ul>`); reset dialog draft state by mounting a body component inside `<DialogPopup>` rather than syncing state during render; use React 19 ref cleanups for imperative listeners.
+- **Feature-flag & preview in Labs:** Gate new fork UI features behind clean independent Settings → Labs switches with a live inline preview when helpful, and always check interactions with upstream Labs toggles (e.g. `boringSidebarEnabled`).
+- **Verify at upstream quality bar:** Before finishing any feature, run `vp lint`, package `typecheck`, targeted `vp test run` (including `reactCompilerCoverage.test.ts`), `vp run i18n:check`, and `vp run --filter @t3tools/web build`, and do a self-review pass specifically auditing upstream diff size and edge cases.
+
+## Git & Patch Stack Workflow
+
+- **Rebase-first patch stack:** Fork changes are maintained as clean patches on top of `upstream/main`. Expect regular rebases onto `upstream/main` and history rewrites (interactive rebase, fixups, dropping patches once upstreamed or superseded).
+- **Feature PRs:** Develop each feature on its own branch and review/merge it via feature PRs so every change remains isolated, self-contained, and easy to extract or rework.
+- **Keep fork-only commits separate:** Isolate fork metadata (`GSEMET_FORK.md`, the pointer in `AGENTS.md`, `G3code` branding/packaging overrides, and fork-specific CI adjustments) in dedicated commits so feature patches stay clean if submitted upstream. Avoid renaming internal code/package identifiers unnecessarily to keep rebases low-friction.
+- **Isolate generated i18n in a disposable final commit:** Keep `apps/web/src/i18n/translations/*.json` updates in the last commit of a patch stack (preserving `HEAD` key order). On rebase against `upstream/main`, drop that commit, rebase code commits cleanly with zero JSON conflicts, then regenerate and normalize translations (`vp run --filter @t3tools/web i18n:generate` + `vp run i18n:check`).
+
+## Custom Frontend Branch (`custom-ui`)
+
+G3code's UI features also run inside the official T3 Code desktop app, through **View → Use Custom Frontend…** (see [docs/user/custom-frontends.md](docs/user/custom-frontends.md)). Use this path for UI work; `main` keeps the standalone `G3code` installers.
+
+- **`apps/web` only.** The installed app and server don't carry fork changes to contracts, server, desktop or `client-runtime`.
+- **Store fork data in the frontend** (`apps/web/src/realmDataStore.ts`), never in `ServerSettings` or `ClientSettings`: official schemas drop keys they don't declare. This data stays on the device.
+- **Base on the installed release**, not `upstream/main`: `git rebase v<version from About T3 Code>`. A newer frontend can expect features the installed app lacks.
+- **Verify:** web typecheck, targeted `vp test run`, then `vp build` in `apps/web` and load `apps/web/dist`.
+
+## CI & Platform Priorities
+
+- **Priority targets:** **macOS** and **Windows** (built via `.github/workflows/g3code-desktop-build.yml` as `G3code` with `appId` `com.gsemet.g3code`, custom G3 icon, isolated Electron profile `g3code-v2`, and shared `~/.t3` database).
+- Other targets (Linux, mobile, marketing, etc.) may be skipped or omitted in fork CI unless directly needed for a specific feature or an upstream-bound PR.
+- **Release notes & upstream diff:** Every published G3code GitHub release MUST automatically include the full diff since `pingdotgg/t3code` (`upstream/main`): the exact upstream merge-base commit, a GitHub compare link (`pingdotgg/t3code:<base>...gsemet/g3code:<sha>`), the complete list of fork commits since upstream, and the collapsible `git diff --stat` summary. When a partial release is updated (for example after rerunning a platform job), the release notes must be refreshed with the updated build status and diff.
+
+## Desired Features
+
+_Track candidate and active fork features here as they are studied (status: `Studying` | `Planned` | `Active` | `Upstreamed` | `Dropped`)._
+
+| Feature                              | Status   | Notes / Upstream alternative                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Realms & Virtual Project Folders** | `Active` | Two independent Settings → Labs toggles (`realmsEnabled` and `virtualFoldersEnabled`) with a live sidebar UI preview (`RealmsLabsSection.tsx`). **Realms**: isolated project workspaces with compact switcher, auto-switch to pinned/last thread on Realm change, silent background notifications (`realmNotifications.ts`). **Virtual Project Folders**: resizable panes (`Realms` when enabled, collapsible `Pinned`, nested `Folders` tree with lazy Lucide icon search + colors, recursive active counts, drag & drop project reordering and nesting across folders/root/Realms, native right-click menus including per-thread _Move to folder_ allowing a project to appear across multiple folders when its threads are split, multi-line thread rows, docked `Activity` with `Needs input` / `Working` / `Inbox` / `Snoozed` / `Settled` server-paginated, and hover + right-click _Show in Folders_). Isolated in dedicated files (`packages/contracts/src/realms.ts`, `realmUiStore.ts`, `lib/realms.ts`, `sidebar/SidebarRealmsWorkspace.tsx`, `sidebar/SidebarRealmsDialogs.tsx`, `sidebar/RealmPaneResizeHandle.tsx`, `sidebar/useSidebarRealmScope.ts`) for minimal upstream diff and low-friction rebases; shared via `ServerSettings` (`SHARED_SERVER_SETTING_KEYS`), zero SQLite migration. |
