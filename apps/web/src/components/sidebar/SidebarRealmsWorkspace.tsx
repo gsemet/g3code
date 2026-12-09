@@ -10,6 +10,7 @@ import type {
   RealmConfig,
   ScopedThreadRef,
 } from "@t3tools/contracts";
+import type { ProjectFolderDot } from "@t3tools/client-runtime/state/thread-list";
 import { T, useGT } from "gt-react";
 import {
   ChevronDownIcon,
@@ -62,14 +63,13 @@ import { useRealmUiStore } from "../../realmUiStore";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon } from "../ProjectFavicon";
-import { type SidebarFolderDot } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { ScrollArea } from "../ui/scroll-area";
 import { RealmPaneResizeHandle } from "./RealmPaneResizeHandle";
 import { RealmEditorDialog, RealmFolderDialog, RealmFolderGlyph } from "./SidebarRealmsDialogs";
 
-const DOT_CLASS_NAME: Record<SidebarFolderDot, string> = {
+const DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   attention: "bg-warning",
   failed: "bg-error",
   unread: "bg-success",
@@ -188,7 +188,7 @@ function RealmActivityCountBadges(props: {
   );
 }
 
-function dotPriority(dot: SidebarFolderDot): number {
+function dotPriority(dot: ProjectFolderDot): number {
   switch (dot) {
     case "attention":
       return 4;
@@ -205,7 +205,7 @@ function summarizeInactiveActivity(
   activityByRealmId: ReadonlyMap<string, InactiveRealmActivity>,
 ): InactiveRealmActivity | null {
   let count = 0;
-  let topDot: SidebarFolderDot | null = null;
+  let topDot: ProjectFolderDot | null = null;
   for (const entry of activityByRealmId.values()) {
     count += entry.count;
     if (topDot === null || dotPriority(entry.dot) > dotPriority(topDot)) topDot = entry.dot;
@@ -871,14 +871,17 @@ function SidebarFoldersHierarchySection(props: {
   ): ReactNode => {
     const folderCollapseKey = `folder:${folder.id}`;
     const isCollapsed = Boolean(props.collapsedMap[folderCollapseKey]);
+    const draggedFolderId =
+      props.dragPayload?.kind === "folder" ? props.dragPayload.folderId : null;
+    const draggedProjectKey =
+      props.dragPayload?.kind === "project" ? props.dragPayload.projectKey : null;
     const isDraggingThis =
       props.dragPayload?.kind === "folder" && props.dragPayload.folderId === folder.id;
     const isProjectAlreadyInThisFolder =
       props.dragPayload?.kind === "project" &&
       folder.projects.some(
         (projectNode) =>
-          !projectNode.isOverrideSlice &&
-          projectNode.group.projectKey === props.dragPayload?.projectKey,
+          !projectNode.isOverrideSlice && projectNode.group.projectKey === draggedProjectKey,
       );
     const isThreadAlreadyInThisFolder =
       props.dragPayload?.kind === "thread" && props.dragPayload.containerFolderId === folder.id;
@@ -892,7 +895,7 @@ function SidebarFoldersHierarchySection(props: {
           >,
         ): boolean => {
           for (const node of nodes) {
-            if (node.id === props.dragPayload?.folderId) {
+            if (node.id === draggedFolderId) {
               return folderContainsId(node, folder.id);
             }
             if (findAndCheck(node.folders)) return true;

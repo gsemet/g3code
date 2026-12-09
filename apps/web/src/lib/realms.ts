@@ -5,14 +5,12 @@ import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
+import type { ProjectFolderDot } from "@t3tools/client-runtime/state/thread-list";
 import type { ProjectIconColor, ScopedProjectRef } from "@t3tools/contracts";
 import type { RealmConfig, RealmFolderConfig, ServerSettingsPatch } from "@t3tools/contracts";
 
-import {
-  resolveSidebarFolderDot,
-  resolveThreadLastVisitedAt,
-  type SidebarFolderDot,
-} from "../components/Sidebar.logic";
+import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../components/Sidebar.logic";
+import { randomUUID } from "./utils";
 
 export interface RealmProjectGroupLike {
   readonly projectKey: string;
@@ -76,7 +74,7 @@ export interface RealmFolderActivityCounts {
 
 export interface InactiveRealmActivity {
   readonly count: number;
-  readonly dot: SidebarFolderDot;
+  readonly dot: ProjectFolderDot;
 }
 
 export type RealmThreadActivityClass = "needsInput" | "working" | "done" | "idle";
@@ -213,7 +211,7 @@ export function buildRealmHierarchyTree<
   readonly defaultFolders?: ReadonlyArray<RealmFolderConfig>;
   readonly defaultProjectOrder?: ReadonlyArray<string>;
   readonly defaultThreadOverrides?: Readonly<Record<string, string | null>>;
-  readonly defaultThreadOrder?: ReadonlyArray<string>;
+  readonly defaultThreadOrder?: ReadonlyArray<string> | undefined;
   readonly projectGroups: ReadonlyArray<TGroup>;
   readonly openThreads: ReadonlyArray<TThread>;
 }): RealmHierarchyTree<TGroup, TThread> {
@@ -624,11 +622,7 @@ export function computeInactiveRealmActivity(input: {
 }
 
 function makeRealmEntityId(prefix: string): string {
-  const rand =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
-  return `${prefix}_${rand}`;
+  return `${prefix}_${randomUUID().slice(0, 8)}`;
 }
 
 function uniqueStrings(values: ReadonlyArray<string>): string[] {

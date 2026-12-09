@@ -87,8 +87,8 @@ function iconDisplayLabel(name: string): string {
 }
 
 export function RealmFolderGlyph(props: {
-  readonly icon?: string | null;
-  readonly color?: ProjectIconColor | null;
+  readonly icon?: string | null | undefined;
+  readonly color?: ProjectIconColor | null | undefined;
   readonly className?: string;
 }) {
   const colorClassName = props.color
@@ -117,7 +117,7 @@ export function RealmEditorDialog(props: {
     readonly name: string;
     readonly projectKeys: ReadonlyArray<string>;
   }) => void;
-  readonly onDelete?: (realmId: string) => void;
+  readonly onDelete?: ((realmId: string) => void) | undefined;
 }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -148,7 +148,7 @@ function RealmEditorBody(props: {
     readonly name: string;
     readonly projectKeys: ReadonlyArray<string>;
   }) => void;
-  readonly onDelete?: (realmId: string) => void;
+  readonly onDelete?: ((realmId: string) => void) | undefined;
 }) {
   const gt = useGT();
   const [name, setName] = useState(props.editingRealm?.name ?? "");
@@ -322,8 +322,8 @@ export function RealmFolderDialog(props: {
   readonly open: boolean;
   readonly mode: "create" | "edit";
   readonly initialName: string;
-  readonly initialIcon?: string | null;
-  readonly initialColor?: ProjectIconColor | null;
+  readonly initialIcon?: string | null | undefined;
+  readonly initialColor?: ProjectIconColor | null | undefined;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSubmit: (input: {
     readonly name: string;
@@ -350,8 +350,8 @@ export function RealmFolderDialog(props: {
 function RealmFolderBody(props: {
   readonly mode: "create" | "edit";
   readonly initialName: string;
-  readonly initialIcon?: string | null;
-  readonly initialColor?: ProjectIconColor | null;
+  readonly initialIcon?: string | null | undefined;
+  readonly initialColor?: ProjectIconColor | null | undefined;
   readonly onClose: () => void;
   readonly onSubmit: (input: {
     readonly name: string;
