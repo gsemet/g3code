@@ -3,7 +3,7 @@ import {
   buildProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
-import type { Registry } from "effect/reactivity/AtomRegistry";
+import type { AtomRegistry } from "effect/reactivity";
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { useRealmUiStore } from "../realmUiStore";
@@ -15,7 +15,10 @@ import { isThreadInRealm, resolveActiveRealm, resolveRealmScopedProjectKeys } fr
  * Caches the active Realm's allowed project keys so streaming thread updates do not
  * rebuild project groups on every notification check.
  */
-export function createRealmNotificationFilter(registry: Registry, onScopeChange: () => void) {
+export function createRealmNotificationFilter(
+  registry: AtomRegistry.AtomRegistry,
+  onScopeChange: () => void,
+) {
   let dirty = true;
   let cachedRealm: ReturnType<typeof resolveActiveRealm> = null;
   let cachedScopedKeys: ReadonlySet<string> | null = null;
