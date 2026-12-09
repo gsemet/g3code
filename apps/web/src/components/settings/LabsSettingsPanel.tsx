@@ -10,12 +10,14 @@ import {
 import { T, useGT, useMessages } from "gt-react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { updateRealmData } from "../../realmDataStore";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+import { RealmsLabsSection } from "./RealmsLabsSection";
 import { ScopedSwitch } from "./ScopedSwitch";
 import {
   SettingResetButton,
@@ -42,6 +44,7 @@ export function LabsSettingsPanel() {
         <BoringSidebarRow />
         <ThreadGroupsRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
+        <RealmsLabsSection />
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <LinkedEnvironmentsRow />
@@ -70,7 +73,11 @@ function BoringSidebarRow() {
       control={
         <Switch
           checked={settings.boringSidebarEnabled}
-          onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
+          onCheckedChange={(checked) => {
+            updateSettings({ boringSidebarEnabled: Boolean(checked) });
+            // Both reorganize the sidebar, so turning one on turns the other off.
+            if (checked) updateRealmData({ virtualFoldersEnabled: false });
+          }}
           aria-label={gt`Boring sidebar (group by project)`}
         />
       }

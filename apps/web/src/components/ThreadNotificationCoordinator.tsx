@@ -22,6 +22,7 @@ import {
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
+import { createRealmNotificationFilter } from "../lib/realmNotifications";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
@@ -134,14 +135,20 @@ export function startThreadNotifications(
     const opened = threadKey({ environmentId, threadId });
     closeToasts((key) => key === opened);
   };
-  // A notification shown before the tag filter turned on must not stay on screen. While hiding,
-  // one whose thread left the live list (archived) cannot be judged, so it closes too.
+  const isThreadKeyMutedByActiveRealm = (key: string): boolean => {
+    const parsed = parseThreadKey(key);
+    const tracked = watched.get(parsed.environmentId)?.previous.get(parsed.threadId)?.thread;
+    return tracked !== undefined && realmNotificationFilter.isMuted(tracked);
+  };
+  // A notification shown before the tag filter or realm switch turned on must not stay on screen.
+  // While hiding, one whose thread left the live list (archived) cannot be judged, so it closes too.
   const closeHiddenPending = () => {
     const hidden = registry.get(environmentThreadShells.hiddenThreadKeysAtom);
     const live = registry.get(environmentThreadShells.anyEnvironmentHidingAtom)
       ? new Set(registry.get(environmentThreadShells.threadRefsAtom).map(threadKey))
       : null;
-    const shouldClose = (key: string) => hidden.has(key) || (live !== null && !live.has(key));
+    const shouldClose = (key: string) =>
+      hidden.has(key) || (live !== null && !live.has(key)) || isThreadKeyMutedByActiveRealm(key);
     closeToasts(shouldClose);
     const count = pending.size;
     for (const [tag, entry] of pending) {
@@ -151,6 +158,7 @@ export function startThreadNotifications(
     }
     if (count !== pending.size) setNotificationBadge(pending.size);
   };
+  const realmNotificationFilter = createRealmNotificationFilter(registry, closeHiddenPending);
   const clearPending = () => {
     for (const { notification } of pending.values()) notification.close();
     pending.clear();
@@ -166,7 +174,8 @@ export function startThreadNotifications(
     if (
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
-        .has(threadKey({ environmentId, threadId: thread.id }))
+        .has(threadKey({ environmentId, threadId: thread.id })) ||
+      realmNotificationFilter.isMuted(thread)
     )
       return;
     const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();
@@ -485,6 +494,7 @@ export function startThreadNotifications(
   return () => {
     unsubscribeSettings();
     unsubscribeEnvironmentIds();
+    realmNotificationFilter.dispose();
     for (const unsubscribe of unsubscribeHidden) unsubscribe();
     unsubscribeRoute();
     for (const entry of watched.values()) entry.unsubscribe();
