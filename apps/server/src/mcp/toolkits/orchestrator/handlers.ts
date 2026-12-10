@@ -8,6 +8,7 @@ import * as PeerLinks from "../../../peer/PeerLinks.ts";
 import * as RemoteDelegation from "../../../peer/RemoteDelegation.ts";
 import * as ThreadHandoff from "../../../peer/handoff/ThreadHandoff.ts";
 import { readCaller } from "../../threadAccess.ts";
+import * as ThreadResources from "../../../orchestration-v2/ThreadResources.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
@@ -180,7 +181,24 @@ const handlers = {
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
         const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-        return yield* service.readThread(scope, input);
+        if (input.view !== "resources") return yield* service.readThread(scope, input);
+        // Past the last position: the thread's details, with no items to mark as read.
+        const read = yield* service.readThread(scope, {
+          ...input,
+          view: "messages",
+          afterPosition: Number.MAX_SAFE_INTEGER,
+          beforePosition: undefined,
+        });
+        const threadResources = yield* ThreadResources.ThreadResources;
+        const { resources } = yield* threadResources
+          .list(input.threadId)
+          .pipe(
+            Effect.mapError(
+              (error) =>
+                new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message }),
+            ),
+          );
+        return { ...read, resources };
       }),
     ),
     (_input, _environmentId, read) =>
@@ -193,8 +211,28 @@ const handlers = {
     (input) =>
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
-        const service = yield* ThreadMetadataMcpService.ThreadMetadataMcpService;
-        return yield* service.update(scope, input);
+        const { action } = input;
+        if (action !== "remove_link") {
+          const service = yield* ThreadMetadataMcpService.ThreadMetadataMcpService;
+          return yield* service.update(scope, { ...input, action });
+        }
+        const threadId = input.threadId ?? scope.thread?.threadId;
+        if (threadId === undefined || input.url === undefined) {
+          return yield* new OrchestratorMcpFailure({
+            code: "target_required",
+            message: "Pass threadId: this MCP client is not running inside a T3 thread.",
+          });
+        }
+        const threadResources = yield* ThreadResources.ThreadResources;
+        yield* threadResources
+          .updateLinks({ threadId, remove: [input.url] })
+          .pipe(
+            Effect.mapError(
+              (error) =>
+                new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message }),
+            ),
+          );
+        return { threadId, action };
       }),
   ),
   t3_thread_send: McpToolAccess.afterForwarding(

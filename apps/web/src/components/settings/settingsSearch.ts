@@ -559,6 +559,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta group related threads sidebar machines")],
   },
   {
+    id: "conversation-resources",
+    title: msg("Conversation resources"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta attachments links files pages bubble")],
+  },
+  {
     id: "boring-sidebar-multiline",
     title: msg("Two-line folder rows"),
     to: "/settings/labs",

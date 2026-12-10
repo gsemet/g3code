@@ -6,6 +6,7 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as Upload from "../../../assets/AttachmentUpload.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
+import * as ThreadResources from "../../../orchestration-v2/ThreadResources.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { isThreadManagementError, threadManagementFailure } from "../../OrchestratorMcpService.ts";
 import {
@@ -86,12 +87,12 @@ export const layer = McpToolAccess.toLayer(
         (input) => [input.threadId],
         (input) =>
           Effect.gen(function* () {
+            const files = input.attachments.filter((attachment) => attachment.type !== "link");
+            const links = input.attachments.filter((attachment) => attachment.type === "link");
             const { caller, projection } = yield* readThread(
               input.threadId,
               ["messages"],
-              input.attachments.every(Claims.attachmentIsPendingUpload)
-                ? { messageIds: [] }
-                : undefined,
+              files.every(Claims.attachmentIsPendingUpload) ? { messageIds: [] } : undefined,
             );
             yield* assertSendableThread(projection.thread, caller?.id);
             if (projection.thread.archivedAt !== null)
@@ -100,9 +101,24 @@ export const layer = McpToolAccess.toLayer(
                 message: "Unarchive the target thread before sending attachments.",
               });
             const attachments = yield* resolveAttachmentReferences(
-              input.attachments,
+              files,
               projection.messages.flatMap((message) => message.attachments),
             );
+            if (links.length > 0) {
+              const threadResources = yield* ThreadResources.ThreadResources;
+              yield* threadResources
+                .updateLinks({ threadId: projection.thread.id, add: links })
+                .pipe(
+                  Effect.mapError(
+                    (error) =>
+                      new OrchestratorMcpFailure({
+                        code: "orchestration_error",
+                        message: error.message,
+                      }),
+                  ),
+                );
+              if (files.length === 0 && !input.message) return { threadId: projection.thread.id };
+            }
             const commandId = yield* newCommandId();
             const messageId = MessageId.make(commandId);
             const result = yield* ThreadMessageIntake.sendToThread({

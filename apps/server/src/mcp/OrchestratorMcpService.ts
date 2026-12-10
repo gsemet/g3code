@@ -3890,7 +3890,7 @@ const make = Effect.gen(function* () {
         input.threadId,
         runLimit,
       );
-      const view = input.view ?? "messages";
+      const view = input.view === "activity" ? "activity" : "messages";
       const limit = input.limit ?? DEFAULT_THREAD_READ_LIMIT;
       const maxChars = input.maxCharsPerItem ?? DEFAULT_THREAD_ITEM_MAX_CHARS;
       const newestFirst = input.beforePosition !== undefined || input.afterPosition === undefined;

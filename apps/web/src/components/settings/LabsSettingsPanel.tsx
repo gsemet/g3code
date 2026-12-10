@@ -42,6 +42,7 @@ export function LabsSettingsPanel() {
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
         <ThreadGroupsRow />
+        <ConversationResourcesRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         <RealmsLabsSection />
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -106,6 +107,29 @@ function ThreadGroupsRow() {
           disabled={settings.virtualFoldersEnabled}
           onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
           aria-label={gt`Thread groups`}
+        />
+      }
+    />
+  );
+}
+
+function ConversationResourcesRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("conversation-resources")}
+      devicePreference
+      description={gt`Show everything attached to a conversation, links included, in a bubble above it.`}
+      control={
+        <Switch
+          checked={settings.conversationResourcesEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ conversationResourcesEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Conversation resources`}
         />
       }
     />

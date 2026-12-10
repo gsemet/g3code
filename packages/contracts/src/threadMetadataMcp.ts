@@ -8,6 +8,7 @@ import {
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { ThreadLinkedPullRequest } from "./threadPullRequest.ts";
+import { ThreadLinkUrl } from "./threadResources.ts";
 import { ThreadTitleRegeneration } from "./threadTitle.ts";
 
 export function hasOnlyPairedSurrogates(value: string): boolean {
@@ -45,15 +46,21 @@ export type ThreadMetadataMcpAction = typeof ThreadMetadataMcpAction.Type;
 
 export const ThreadMetadataMcpUpdateInput = Schema.Struct({
   threadId: Schema.optional(ThreadId),
-  action: ThreadMetadataMcpAction,
+  action: Schema.Literals([...ThreadMetadataMcpAction.literals, "remove_link"]),
   title: Schema.optional(ThreadMetadataTitle),
+  url: Schema.optional(ThreadLinkUrl).annotate({
+    description: "Attached link to remove. Required only when action is remove_link.",
+  }),
   clientRequestId: Schema.optional(ThreadMetadataClientRequestId),
 }).check(
-  Schema.makeFilter((input) =>
-    (input.action === "rename") === (input.title !== undefined)
+  Schema.makeFilter((input) => {
+    if ((input.action === "rename") !== (input.title !== undefined)) {
+      return "rename requires title; other actions do not accept one.";
+    }
+    return (input.action === "remove_link") === (input.url !== undefined)
       ? true
-      : "rename requires title; regenerate_title does not accept one.",
-  ),
+      : "remove_link requires url; other actions do not accept one.";
+  }),
 );
 export type ThreadMetadataMcpUpdateInput = typeof ThreadMetadataMcpUpdateInput.Type;
 

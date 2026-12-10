@@ -585,6 +585,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   realmsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   virtualFoldersEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  conversationResourcesEnabled: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   toolCallVisibility: ToolCallVisibility.pipe(
     Schema.withDecodingDefault(Effect.succeed("showAll" as const)),
   ),
@@ -2542,6 +2545,7 @@ export const ClientSettingsPatch = Schema.Struct({
   threadPopoutWindowsEnabled: Schema.optionalKey(Schema.Boolean),
   realmsEnabled: Schema.optionalKey(Schema.Boolean),
   virtualFoldersEnabled: Schema.optionalKey(Schema.Boolean),
+  conversationResourcesEnabled: Schema.optionalKey(Schema.Boolean),
   toolCallVisibility: Schema.optionalKey(ToolCallVisibility),
   screenReaderAnnouncements: Schema.optionalKey(ScreenReaderAnnouncements),
   screenReaderWindowTitle: Schema.optionalKey(Schema.Boolean),

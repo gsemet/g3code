@@ -19,12 +19,17 @@ import { firstLineTitle } from "./firstLineTitle.ts";
 import type { McpInvocationScope } from "./McpInvocationContext.ts";
 import { threadNotFound } from "./threadAccess.ts";
 
+/** Link removal does not dispatch a thread command; the tool handler serves it. */
+type ThreadMetadataCommandInput = ThreadMetadataMcpUpdateInput & {
+  readonly action: ThreadMetadataMcpAction;
+};
+
 export class ThreadMetadataMcpService extends Context.Service<
   ThreadMetadataMcpService,
   {
     readonly update: (
       scope: McpInvocationScope,
-      input: ThreadMetadataMcpUpdateInput,
+      input: ThreadMetadataCommandInput,
     ) => Effect.Effect<ThreadMetadataMcpUpdateResult, OrchestratorMcpFailure>;
   }
 >()("t3/mcp/ThreadMetadataMcpService") {}
@@ -63,7 +68,7 @@ function commandId(input: {
 function metadataCommand(input: {
   readonly commandId: CommandId;
   readonly threadId: ThreadId;
-  readonly update: ThreadMetadataMcpUpdateInput;
+  readonly update: ThreadMetadataCommandInput;
 }): Extract<OrchestrationV2Command, { readonly type: "thread.metadata.update" }> {
   switch (input.update.action) {
     case "rename":
@@ -116,7 +121,7 @@ const make = Effect.gen(function* () {
 
   const update = Effect.fn("ThreadMetadataMcpService.update")(function* (
     scope: McpInvocationScope,
-    input: ThreadMetadataMcpUpdateInput,
+    input: ThreadMetadataCommandInput,
   ) {
     if (!scope.capabilities.has("orchestration")) {
       return yield* failure(

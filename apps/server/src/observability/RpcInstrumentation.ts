@@ -181,6 +181,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.issuesTemplates]: "issues",
   [WS_METHODS.issuesCandidates]: "issues",
   [WS_METHODS.issuesLinkedThreads]: "issues",
+  [WS_METHODS.threadResourcesSubscribe]: "orchestration",
+  [WS_METHODS.threadResourcesUpdateLinks]: "orchestration",
   [WS_METHODS.issuesCreate]: "issues",
   [WS_METHODS.issuesComment]: "issues",
   [WS_METHODS.issuesUpdate]: "issues",

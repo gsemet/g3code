@@ -200,6 +200,12 @@ import {
   ReviewDiffPreviewResult,
 } from "./review.ts";
 import { KeybindingsConfigError } from "./keybindings.ts";
+import {
+  ThreadLinksUpdateInput,
+  ThreadResourcesError,
+  ThreadResourcesInput,
+  ThreadResourcesSnapshot,
+} from "./threadResources.ts";
 import { OrchestrationSearchThreadsError } from "./threadSearch.ts";
 import {
   ProviderMcpSignInCompleteInput,
@@ -755,6 +761,8 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  threadResourcesSubscribe: "threadResources.subscribe",
+  threadResourcesUpdateLinks: "threadResources.updateLinks",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1588,6 +1596,19 @@ const WsIssuesDetailRpc = Rpc.make(WS_METHODS.issuesDetail, {
   payload: IssueDetailInput,
   success: IssueDetail,
   error: IssueRpcError,
+});
+
+const WsThreadResourcesSubscribeRpc = Rpc.make(WS_METHODS.threadResourcesSubscribe, {
+  payload: ThreadResourcesInput,
+  success: ThreadResourcesSnapshot,
+  error: Schema.Union([ThreadResourcesError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsThreadResourcesUpdateLinksRpc = Rpc.make(WS_METHODS.threadResourcesUpdateLinks, {
+  payload: ThreadLinksUpdateInput,
+  success: Schema.Void,
+  error: Schema.Union([ThreadResourcesError, EnvironmentAuthorizationError]),
 });
 
 /** Older comments, one page at a time, past the cursor the detail handed over. */
@@ -2702,6 +2723,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesTemplatesRpc,
   WsIssuesCandidatesRpc,
   WsIssuesLinkedThreadsRpc,
+  WsThreadResourcesSubscribeRpc,
+  WsThreadResourcesUpdateLinksRpc,
   WsIssuesCreateRpc,
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,
