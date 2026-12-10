@@ -19,6 +19,7 @@ import {
 import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { shortcutLabelForCommand } from "~/keybindings";
+import { type RealmFolderScopeItem, toggleScopeKeys } from "~/lib/realms";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { ProjectRowActions } from "../ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
@@ -36,12 +37,14 @@ import {
   ComboboxTrigger,
 } from "../ui/combobox";
 import { TooltipScrollDismissArea } from "../ui/tooltip";
+import { RealmFolderGlyph } from "./SidebarRealmsDialogs";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
 
 const EMPTY_PROJECT_GROUP_MAP: ReadonlyMap<string, SidebarProjectSnapshot> = new Map();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
+const NO_FOLDER_SCOPE_ITEMS: readonly RealmFolderScopeItem[] = [];
 
 function identityKey(value: string) {
   return value;
@@ -65,6 +68,8 @@ function ProjectScopeRowIcon(props: {
 
 export interface SidebarProjectScopeMenuProps {
   readonly scopeGroups: readonly SidebarProjectSnapshot[];
+  /** Virtual folders, listed between "All projects" and the projects. */
+  readonly folderScopeItems?: readonly RealmFolderScopeItem[] | undefined;
   readonly scopedProjectGroups: readonly SidebarProjectSnapshot[];
   readonly projectScopeKeys: readonly string[];
   readonly showProjectEnvironments: boolean;
@@ -83,6 +88,7 @@ export interface SidebarProjectScopeMenuProps {
  */
 export function SidebarProjectScopeMenu({
   scopeGroups,
+  folderScopeItems = NO_FOLDER_SCOPE_ITEMS,
   scopedProjectGroups,
   projectScopeKeys,
   showProjectEnvironments,
@@ -112,8 +118,10 @@ export function SidebarProjectScopeMenu({
   const baseKeys: readonly string[] = [
     ADD_PROJECT_SCOPE_ITEM_VALUE,
     ALL_PROJECTS_SCOPE_VALUE,
+    ...folderScopeItems.map((item) => item.value),
     ...scopeGroups.map((project) => project.projectKey),
   ];
+  const folderItemByKey = new Map(folderScopeItems.map((item) => [item.value, item]));
   const projectGroupByScopeKey: ReadonlyMap<string, SidebarProjectSnapshot> = hasPopupContent
     ? new Map(scopeGroups.map((project) => [project.projectKey, project] as const))
     : EMPTY_PROJECT_GROUP_MAP;
@@ -142,17 +150,17 @@ export function SidebarProjectScopeMenu({
           if (key === ALL_PROJECTS_SCOPE_VALUE || key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
             return false;
           }
-          const project = projectGroupByScopeKey.get(key);
-          return (
-            project !== undefined &&
-            baseFilter.contains(project.displayName.normalize("NFC"), normalizedQuery)
-          );
+          const name =
+            folderItemByKey.get(key)?.folder.name ?? projectGroupByScopeKey.get(key)?.displayName;
+          return name !== undefined && baseFilter.contains(name.normalize("NFC"), normalizedQuery);
         });
 
   const labelForKey = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;
     if (key === ALL_PROJECTS_SCOPE_VALUE) return gt`All projects`;
-    return projectGroupByScopeKey.get(key)?.displayName ?? key;
+    return (
+      folderItemByKey.get(key)?.folder.name ?? projectGroupByScopeKey.get(key)?.displayName ?? key
+    );
   };
 
   const pinShortcutLabel = hasPopupContent
@@ -180,7 +188,7 @@ export function SidebarProjectScopeMenu({
     if (key === ALL_PROJECTS_SCOPE_VALUE) {
       onSetProjectScopeKeys([]);
     } else {
-      onSetProjectScopeKeys([key]);
+      onSetProjectScopeKeys(folderItemByKey.get(key)?.projectKeys ?? [key]);
     }
   };
 
@@ -191,6 +199,7 @@ export function SidebarProjectScopeMenu({
     environmentMachineById,
     pinShortcutLabel,
     scopeGroups,
+    folderScopeItems,
   };
 
   return (
@@ -231,7 +240,12 @@ export function SidebarProjectScopeMenu({
         ) {
           // Canceling skips Base UI's commit, which would freeze the search query, and its close.
           eventDetails.cancel();
-          onToggleProjectScopeKey(key);
+          const folderItem = folderItemByKey.get(key);
+          if (folderItem) {
+            onSetProjectScopeKeys(toggleScopeKeys(projectScopeKeys, folderItem.projectKeys));
+          } else {
+            onToggleProjectScopeKey(key);
+          }
           return;
         }
         commitKeySelection(key);
@@ -313,6 +327,12 @@ export function SidebarProjectScopeMenu({
             }
             if (event.ctrlKey || event.altKey || event.metaKey) return;
             if (event.shiftKey && event.key === "Enter") {
+              const folderItem = scopeKey ? folderItemByKey.get(scopeKey) : undefined;
+              if (folderItem) {
+                event.preventDefault();
+                onSetProjectScopeKeys(toggleScopeKeys(projectScopeKeys, folderItem.projectKeys));
+                return;
+              }
               if (!project) return;
               event.preventDefault();
               onToggleProjectScopeKey(project.projectKey);
@@ -355,6 +375,37 @@ export function SidebarProjectScopeMenu({
                   <FolderPlusIcon className="size-4 shrink-0" />
                   <span className="min-w-0 truncate text-sm">{label}</span>
                   {/* Keeps "Add project" as tall as the project rows. */}
+                  <span className="ml-auto size-7 shrink-0 sm:size-6" />
+                </ComboboxItem>
+              );
+            }
+            const folderItem = folderItemByKey.get(key);
+            if (folderItem) {
+              const { folder, depth } = folderItem;
+              const isFolderSelected = folderItem.projectKeys.every((projectKey) =>
+                projectScopeKeySet.has(projectKey),
+              );
+              return (
+                <ComboboxItem
+                  key={key}
+                  index={index}
+                  aria-posinset={index + 1}
+                  aria-setsize={filteredKeys.length}
+                  hideIndicator
+                  value={key}
+                  aria-selected={isFolderSelected}
+                  data-selected={undefined}
+                >
+                  <span
+                    className="flex min-w-0 items-center gap-2"
+                    style={{ paddingInlineStart: depth * 12 }}
+                  >
+                    <ProjectScopeRowIcon isSelected={isFolderSelected}>
+                      <RealmFolderGlyph icon={folder.icon} color={folder.color} />
+                    </ProjectScopeRowIcon>
+                    <span className="min-w-0 truncate text-sm">{label}</span>
+                  </span>
+                  {/* Keeps folders as tall as the project rows. */}
                   <span className="ml-auto size-7 shrink-0 sm:size-6" />
                 </ComboboxItem>
               );

@@ -78,6 +78,7 @@ import {
   type ThreadGroup,
   type ThreadId,
 } from "@t3tools/contracts";
+import { buildFolderScopeItems } from "../lib/realms";
 import { useRealmUiStore } from "../realmUiStore";
 import { SidebarRealmsTopStrip, SidebarRealmsWorkspace } from "./sidebar/SidebarRealmsWorkspace";
 import { useSidebarRealmRouteSync, useSidebarRealmScope } from "./sidebar/useSidebarRealmScope";
@@ -1182,6 +1183,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     virtualFoldersEnabled,
     realms,
     activeRealm,
+    activeFolders,
     activeRealmScopedProjectKeys,
     activitySettledExpanded,
     getThreadFolderMoveTargets,
@@ -3559,8 +3561,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   ) => {
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const isCard = section === "active" || section === "pinned" || section === "working";
-    // The folders tree has its own nesting, so thread group outlines stay off there.
-    const outline = virtualFoldersEnabled ? undefined : outlines.get(threadKey);
+    const outline = outlines.get(threadKey);
     const rowVariant = outline
       ? "outline"
       : folderRow
@@ -3718,6 +3719,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               projectScope={
                 <SidebarProjectScopeMenu
                   scopeGroups={scopeGroups}
+                  folderScopeItems={
+                    virtualFoldersEnabled
+                      ? buildFolderScopeItems(
+                          activeFolders,
+                          new Set(scopeGroups.map((group) => group.projectKey)),
+                        )
+                      : undefined
+                  }
                   scopedProjectGroups={scopedProjectGroups}
                   projectScopeKeys={projectScopeKeys}
                   showProjectEnvironments={showProjectEnvironments}

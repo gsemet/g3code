@@ -83,6 +83,7 @@ export function useSidebarRealmScope(projectGroups: ReadonlyArray<SidebarProject
     virtualFoldersEnabled,
     realms,
     activeRealm,
+    activeFolders,
     activeRealmScopedProjectKeys,
     activitySettledExpanded,
     getThreadFolderMoveTargets,
