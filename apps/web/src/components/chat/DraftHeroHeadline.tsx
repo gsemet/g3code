@@ -82,7 +82,9 @@ export function DraftHeroHeadline({
     draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
   );
   // A machine with Thread groups off starts the thread ungrouped, so the draft names no group.
+  const virtualFoldersEnabled = useClientSettings((settings) => settings.virtualFoldersEnabled);
   const sendsToGroup =
+    !virtualFoldersEnabled &&
     environments.find((entry) => entry.environmentId === activeProjectRef?.environmentId)
       ?.serverConfig?.settings.threadGroupsEnabled === true;
   const openAddProject = () => openCommandPalette({ open: "add-project", draftId });

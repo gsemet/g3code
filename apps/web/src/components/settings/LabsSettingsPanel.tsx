@@ -69,22 +69,17 @@ function BoringSidebarRow() {
       {...searchableSetting("boring-sidebar")}
       devicePreference
       description={gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
+      status={settings.virtualFoldersEnabled ? gt`Off while Virtual Folders is on.` : undefined}
       control={
         <Switch
-          checked={settings.boringSidebarEnabled}
-          onCheckedChange={(checked) => {
-            const enabled = Boolean(checked);
-            updateSettings(
-              enabled
-                ? { boringSidebarEnabled: true, virtualFoldersEnabled: false }
-                : { boringSidebarEnabled: false },
-            );
-          }}
+          checked={settings.boringSidebarEnabled && !settings.virtualFoldersEnabled}
+          disabled={settings.virtualFoldersEnabled}
+          onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
           aria-label={gt`Boring sidebar (group by project)`}
         />
       }
     >
-      {settings.boringSidebarEnabled ? (
+      {settings.boringSidebarEnabled && !settings.virtualFoldersEnabled ? (
         <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
           <BoringSidebarMultilineRow />
         </div>
@@ -104,10 +99,12 @@ function ThreadGroupsRow() {
       {...searchableSetting("thread-groups")}
       settingKeys={["threadGroupsEnabled"]}
       description={gt`Keep this machine's related threads together in the sidebar, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. While off, its threads keep their groups but nothing shows them.`}
+      status={settings.virtualFoldersEnabled ? gt`Off while Virtual Folders is on.` : undefined}
       control={
         <ScopedSwitch
           settingKeys={["threadGroupsEnabled"]}
-          checked={settings.threadGroupsEnabled}
+          checked={settings.threadGroupsEnabled && !settings.virtualFoldersEnabled}
+          disabled={settings.virtualFoldersEnabled}
           onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
           aria-label={gt`Thread groups`}
         />

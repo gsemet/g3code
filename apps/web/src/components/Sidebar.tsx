@@ -78,7 +78,9 @@ import {
   type ThreadGroup,
   type ThreadId,
 } from "@t3tools/contracts";
+import { buildFolderScopeItems, toggleScopeKeys, type RealmFolderScopeItem } from "../lib/realms";
 import { useRealmUiStore } from "../realmUiStore";
+import { RealmFolderGlyph } from "./sidebar/SidebarRealmsDialogs";
 import { SidebarRealmsTopStrip, SidebarRealmsWorkspace } from "./sidebar/SidebarRealmsWorkspace";
 import { useSidebarRealmRouteSync, useSidebarRealmScope } from "./sidebar/useSidebarRealmScope";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
@@ -971,6 +973,31 @@ function ProjectScopeRowIcon(props: { isSelected: boolean; children: ReactNode }
   );
 }
 
+function SidebarFolderScopeItem(props: {
+  item: { readonly value: string; readonly label: string };
+  folderItem: RealmFolderScopeItem;
+  isSelected: boolean;
+}) {
+  const { folder, depth } = props.folderItem;
+  return (
+    <ComboboxItem
+      hideIndicator
+      value={props.item}
+      aria-selected={props.isSelected}
+      data-selected={undefined}
+    >
+      <span className="flex min-w-0 items-center gap-2" style={{ paddingInlineStart: depth * 12 }}>
+        <ProjectScopeRowIcon isSelected={props.isSelected}>
+          <RealmFolderGlyph icon={folder.icon} color={folder.color} />
+        </ProjectScopeRowIcon>
+        <span className="min-w-0 truncate text-sm">{folder.name}</span>
+      </span>
+      {/* Keeps folders as tall as the project rows. */}
+      <span className="ml-auto size-7 shrink-0 sm:size-6" />
+    </ComboboxItem>
+  );
+}
+
 function canOperateThreads(
   threads: ReadonlyArray<Pick<SidebarThreadSummary, "environmentId">>,
   triage = false,
@@ -1231,6 +1258,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     virtualFoldersEnabled,
     realms,
     activeRealm,
+    activeFolders,
     activeRealmScopedProjectKeys,
     activitySettledExpanded,
     getThreadFolderMoveTargets,
@@ -1357,8 +1385,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? null
       : (projectScopeItems.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
         projectScopeItems.find((item) => item.value === "all")!);
+  const folderScopeItems = virtualFoldersEnabled
+    ? buildFolderScopeItems(activeFolders, new Set(scopeGroups.map((group) => group.projectKey)))
+    : [];
+  const folderScopeItemByValue = new Map(folderScopeItems.map((item) => [item.value, item]));
+  // Folders sit between "All projects" and the projects.
+  const projectScopeMenuItems =
+    folderScopeItems.length === 0
+      ? projectScopeItems
+      : projectScopeItems.flatMap((item) =>
+          item.value === "all"
+            ? [
+                item,
+                ...folderScopeItems.map(({ value, folder }) => ({ value, label: folder.name })),
+              ]
+            : [item],
+        );
   const filteredProjectScopeItems = filterSidebarProjectScopeItems({
-    items: projectScopeItems,
+    items: projectScopeMenuItems,
     query: projectScopeMenuState.query,
     matches: (item, query) =>
       projectScopeFilter.contains(item, query, (candidate) => candidate.label),
@@ -3634,8 +3678,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   ) => {
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const isCard = section === "active" || section === "pinned" || section === "working";
-    // The folders tree has its own nesting, so thread group outlines stay off there.
-    const outline = virtualFoldersEnabled ? undefined : outlines.get(threadKey);
+    const outline = outlines.get(threadKey);
     const rowVariant = outline
       ? "outline"
       : folderRow
@@ -3791,7 +3834,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               hasProjects={projectGroups.length > 0}
               projectScope={
                 <Combobox
-                  items={projectScopeItems}
+                  items={projectScopeMenuItems}
                   filteredItems={filteredProjectScopeItems}
                   autoHighlight
                   itemToStringLabel={(item) => item.label}
@@ -3812,7 +3855,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       return;
                     }
                     if (!item) return;
-                    if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+                    const folderItem = folderScopeItemByValue.get(item.value);
+                    if (folderItem) {
+                      if (eventDetails.event instanceof MouseEvent && eventDetails.event.shiftKey) {
+                        eventDetails.cancel();
+                        setProjectScopeKeys(
+                          toggleScopeKeys(projectScopeKeys, folderItem.projectKeys),
+                        );
+                      } else {
+                        setProjectScopeKeys(folderItem.projectKeys);
+                      }
+                    } else if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
                       dispatchProjectScopeMenu({ type: "open-changed", open: false });
                       openAddProjectCommandPalette();
                     } else if (item.value === "all") {
@@ -3913,6 +3966,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         }
                         if (event.ctrlKey || event.altKey || event.metaKey) return;
                         if (event.shiftKey && event.key === "Enter") {
+                          const folderItem = scopeKey
+                            ? folderScopeItemByValue.get(scopeKey)
+                            : undefined;
+                          if (folderItem) {
+                            event.preventDefault();
+                            setProjectScopeKeys(
+                              toggleScopeKeys(projectScopeKeys, folderItem.projectKeys),
+                            );
+                            return;
+                          }
                           if (!project) return;
                           event.preventDefault();
                           toggleProjectScopeKey(project.projectKey);
@@ -3938,6 +4001,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     </ComboboxEmpty>
                     <ComboboxList aria-multiselectable>
                       {(item: (typeof projectScopeItems)[number]) => {
+                        const folderItem = folderScopeItemByValue.get(item.value);
+                        if (folderItem) {
+                          return (
+                            <SidebarFolderScopeItem
+                              key={item.value}
+                              item={item}
+                              folderItem={folderItem}
+                              isSelected={folderItem.projectKeys.every((key) =>
+                                projectScopeKeys.includes(key),
+                              )}
+                            />
+                          );
+                        }
                         if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
                           return (
                             <ComboboxItem key={item.value} hideIndicator value={item}>
