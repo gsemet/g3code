@@ -1246,3 +1246,65 @@ export function patchThreadFolderOverride(
     }),
   };
 }
+
+export interface RealmFolderScopeItem {
+  readonly value: string;
+  readonly folder: RealmFolderConfig;
+  readonly depth: number;
+  readonly projectKeys: ReadonlyArray<string>;
+}
+
+/** Virtual folders as project filter entries, parents first, each covering its subfolders. */
+export function buildFolderScopeItems(
+  folders: ReadonlyArray<RealmFolderConfig>,
+  pickableProjectKeys: ReadonlySet<string>,
+): ReadonlyArray<RealmFolderScopeItem> {
+  const folderIds = new Set(folders.map((folder) => folder.id));
+  const childrenByParent = new Map<string | null, RealmFolderConfig[]>();
+  for (const folder of folders) {
+    const parentId =
+      folder.parentFolderId && folderIds.has(folder.parentFolderId) ? folder.parentFolderId : null;
+    const siblings = childrenByParent.get(parentId);
+    if (siblings) siblings.push(folder);
+    else childrenByParent.set(parentId, [folder]);
+  }
+  const items: RealmFolderScopeItem[] = [];
+  // A project belongs to the first folder that claims it, as in the folders tree.
+  const claimed = new Set<string>();
+  const homeKeys = new Map(
+    folders.map((folder) => {
+      const keys = folder.projectKeys.filter(
+        (key) => pickableProjectKeys.has(key) && !claimed.has(key),
+      );
+      for (const key of keys) claimed.add(key);
+      return [folder.id, keys] as const;
+    }),
+  );
+  const visit = (folder: RealmFolderConfig, depth: number): ReadonlyArray<string> => {
+    const index = items.length;
+    const projectKeys = [...(homeKeys.get(folder.id) ?? [])];
+    for (const child of childrenByParent.get(folder.id) ?? []) {
+      projectKeys.push(...visit(child, depth + 1));
+    }
+    // An empty folder would clear the filter instead of narrowing it.
+    if (projectKeys.length > 0) {
+      items.splice(index, 0, { value: `virtual-folder:${folder.id}`, folder, depth, projectKeys });
+    }
+    return projectKeys;
+  };
+  for (const folder of childrenByParent.get(null) ?? []) visit(folder, 0);
+  return items;
+}
+
+/** Shift-picking a folder drops its projects when all are chosen, and adds them otherwise. */
+export function toggleScopeKeys(
+  current: ReadonlyArray<string>,
+  keys: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  const chosen = new Set(current);
+  if (keys.every((key) => chosen.has(key))) {
+    const removed = new Set(keys);
+    return current.filter((key) => !removed.has(key));
+  }
+  return [...new Set([...current, ...keys])];
+}

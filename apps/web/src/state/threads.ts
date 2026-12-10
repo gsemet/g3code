@@ -22,9 +22,23 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { environmentCatalog } from "../connection/catalog";
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { connectionAtomRuntime } from "../connection/runtime";
+import { useRealmDataStore } from "../realmDataStore";
 import { serverEnvironment } from "./server";
 import { environmentShell } from "./shell";
 import { environmentPresentations } from "./presentation";
+
+const virtualFoldersEnabledAtom = Atom.make((get) => {
+  get.addFinalizer(useRealmDataStore.subscribe((data) => get.setSelf(data.virtualFoldersEnabled)));
+  return useRealmDataStore.getState().virtualFoldersEnabled;
+});
+// Virtual Folders replaces thread groups in this client; the server keeps its own setting.
+const threadGroupsEnabledAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make(
+    (get) =>
+      !get(virtualFoldersEnabledAtom) &&
+      get(serverEnvironment.threadGroupsEnabledAtom(environmentId)),
+  ),
+);
 
 export const threadFamilies = createThreadFamilyAtoms(
   connectionAtomRuntime,
@@ -50,7 +64,7 @@ export const environmentThreadShells = createEnvironmentThreadShellAtoms({
   connectionPhaseAtom: environmentPresentations.connectionPhaseAtom,
   snapshotAtom: threadEnvironment.snapshotAtom,
   hiddenThreadTagsAtom: serverEnvironment.hiddenThreadTagsAtom,
-  threadGroupsEnabledAtom: serverEnvironment.threadGroupsEnabledAtom,
+  threadGroupsEnabledAtom,
 });
 export const childThreadApprovalsAtom = createChildThreadApprovalsAtom({
   childThreadInputsAtom: environmentThreadShells.childThreadInputsAtom,
