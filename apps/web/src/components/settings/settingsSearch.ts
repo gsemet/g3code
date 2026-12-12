@@ -567,6 +567,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta group related threads sidebar machines")],
   },
   {
+    id: "conversation-resources",
+    title: msg("Conversation resources"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta attachments links files pages bubble")],
+  },
+  {
     id: "boring-sidebar-multiline",
     title: msg("Two-line folder rows"),
     to: "/settings/labs",
@@ -580,6 +586,20 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     searchTerms: [msg("beta popout pop out detach floating standalone thread window")],
     desktopOnly: true,
+  },
+  {
+    id: "realms",
+    title: msg("Realms"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta realms workspaces project isolation silence notifications switcher")],
+  },
+  {
+    id: "virtual-folders",
+    title: msg("Virtual project folders"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta virtual folders nested hierarchy docked activity resizable panes icons colors"),
+    ],
   },
 
   {
