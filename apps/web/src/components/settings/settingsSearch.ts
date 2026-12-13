@@ -567,6 +567,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta group related threads sidebar machines")],
   },
   {
+    id: "thread-group-colors",
+    title: msg("Colored thread groups"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta thread groups color pastel sidebar")],
+  },
+  {
     id: "pinned-thread-style",
     title: msg("Customize pinned threads"),
     to: "/settings/labs",
