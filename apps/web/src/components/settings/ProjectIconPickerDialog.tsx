@@ -2,7 +2,7 @@ import { deriveProjectIdentity } from "../../projectIdentity";
 import { ProjectMonogram } from "../ProjectMonogram";
 import type { ProjectIconColor, ProjectIconOverride } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
-import { createElement, useState } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import {
   filterProjectIconNames,
   firstEmoji,
@@ -47,12 +47,18 @@ export function ProjectIconPickerDialog({
   open,
   onOpenChange,
   onSelect,
+  title,
+  leadingEmojis,
 }: {
   readonly current: ProjectIconOverride | null;
   readonly projectName: string;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onSelect: (icon: ProjectIconOverride) => void;
+  /** Replaces the dialog's title when the icon is not a project's. */
+  readonly title?: ReactNode | undefined;
+  /** Emoji listed first; the dialog then opens on the emoji tab for a new icon. */
+  readonly leadingEmojis?: typeof PROJECT_EMOJIS | undefined;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,6 +69,8 @@ export function ProjectIconPickerDialog({
           projectName={projectName}
           onClose={() => onOpenChange(false)}
           onSelect={onSelect}
+          title={title}
+          leadingEmojis={leadingEmojis}
         />
       </DialogPopup>
     </Dialog>
@@ -74,16 +82,23 @@ function ProjectIconPickerBody({
   projectName,
   onClose,
   onSelect,
+  title,
+  leadingEmojis,
 }: {
   readonly current: ProjectIconOverride | null;
   readonly projectName: string;
   readonly onClose: () => void;
   readonly onSelect: (icon: ProjectIconOverride) => void;
+  readonly title: ReactNode | undefined;
+  readonly leadingEmojis: typeof PROJECT_EMOJIS | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
   const automatic = deriveProjectIdentity(projectName);
-  const [mode, setMode] = useState<ProjectIconOverride["kind"]>(current?.kind ?? "lucide");
+  const emojiOptions = leadingEmojis ? [...leadingEmojis, ...PROJECT_EMOJIS] : PROJECT_EMOJIS;
+  const [mode, setMode] = useState<ProjectIconOverride["kind"]>(
+    current?.kind ?? (leadingEmojis ? "emoji" : "lucide"),
+  );
   const [iconName, setIconName] = useState<string>(
     current?.kind === "lucide" ? current.name : DEFAULT_ICON,
   );
@@ -93,10 +108,12 @@ function ProjectIconPickerBody({
   const [letters, setLetters] = useState(
     current?.kind === "monogram" ? current.text : automatic.monogram,
   );
-  const [emoji, setEmoji] = useState(current?.kind === "emoji" ? current.emoji : "💻");
+  const [emoji, setEmoji] = useState(
+    current?.kind === "emoji" ? current.emoji : (leadingEmojis?.[0]?.emoji ?? "💻"),
+  );
   const [query, setQuery] = useState("");
   const [customEmoji, setCustomEmoji] = useState(
-    current?.kind === "emoji" && !PROJECT_EMOJIS.some((option) => option.emoji === current.emoji)
+    current?.kind === "emoji" && !emojiOptions.some((option) => option.emoji === current.emoji)
       ? current.emoji
       : "",
   );
@@ -116,7 +133,7 @@ function ProjectIconPickerBody({
   const invalidCustomEmoji = customEmojiEntered && firstEmoji(customEmoji) === null;
   const emojiChosen = customEmojiEntered
     ? !invalidCustomEmoji
-    : PROJECT_EMOJIS.some((option) => option.emoji === emoji);
+    : emojiOptions.some((option) => option.emoji === emoji);
   const canSave = (mode !== "monogram" || validMonogram) && (mode !== "emoji" || emojiChosen);
   const save = () => {
     if (!canSave) return;
@@ -133,9 +150,7 @@ function ProjectIconPickerBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
-          <T>Choose project icon</T>
-        </DialogTitle>
+        <DialogTitle>{title ?? <T>Choose project icon</T>}</DialogTitle>
         <DialogDescription>
           <T>Choose an icon, emoji, or monogram.</T>
         </DialogDescription>
@@ -267,7 +282,7 @@ function ProjectIconPickerBody({
           <>
             <ScrollArea scrollFade className="max-h-64">
               <div className="grid grid-cols-8 gap-1 p-0.5 sm:grid-cols-10">
-                {PROJECT_EMOJIS.map((option) => (
+                {emojiOptions.map((option) => (
                   <button
                     key={option.emoji}
                     type="button"
