@@ -156,6 +156,7 @@ import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
+import { useGroupTintEnabled } from "../hooks/useGroupTint";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -211,6 +212,7 @@ import {
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
 import { openPinnedThreadIconDialog } from "./PinnedThreadIconDialog";
+import { openProjectIconDialog } from "./ProjectIconMenuDialog";
 import { pinnedThreadIconMenuState, setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
@@ -1086,7 +1088,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
-  const groupTintEnabled = useClientSettings((settings) => settings.sidebarThreadGroupTint);
+  const groupTintEnabled = useGroupTintEnabled();
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
@@ -1423,6 +1425,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              { id: "change-icon", label: gt`Change icon and color…`, icon: "palette" },
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1441,6 +1444,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "change-icon":
+            openProjectIconDialog(group);
             return;
           case "project-settings":
             openProjectSettings(group);
@@ -3729,6 +3735,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showVirtualFoldersWorkspace = virtualFoldersEnabled && !isSearchingThreads;
   const draggedOutline =
     dragState === null || isContextDrag ? undefined : groupOutlines.get(dragState.activeKey);
+  // A group's icon lives on one member, so an Inbox row outside its group finds it here.
+  const loadedGroupIcons = new Map<string, NonNullable<EnvironmentThreadShell["group"]>["icon"]>();
+  if (groupTintEnabled) {
+    for (const loaded of threads) {
+      if (loaded.group?.icon && !loadedGroupIcons.has(loaded.group.id))
+        loadedGroupIcons.set(loaded.group.id, loaded.group.icon);
+    }
+  }
   const renderThreadRow = (
     thread: EnvironmentThreadShell,
     section: SidebarSection,
@@ -3770,7 +3784,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             : null
         }
         activeGroup={outline?.active}
-        groupTint={groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined}
+        groupTint={
+          groupTintEnabled
+            ? (groupIconColor(outline?.group.icon) ??
+              (outline || folderRow || !thread.group
+                ? undefined
+                : groupIconColor(loadedGroupIcons.get(thread.group.id))))
+            : undefined
+        }
         statusInTimeSlot={virtualFoldersEnabled && rowVariant === "slim"}
         layout={rowLayout}
         section={section}
