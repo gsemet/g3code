@@ -1,3 +1,5 @@
+> **Fork notice (`G3code` — `gsemet/g3code`):** Before proposing or implementing changes, read [GSEMET_FORK.md](GSEMET_FORK.md) for this fork's scope, maintenance rules, pushback expectations, git/rebase workflow, and CI priorities.
+
 # T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
