@@ -4119,7 +4119,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    // Names the Windows install folder and updater cache; the T3 Code app owns "t3code".
+    name: "g3code",
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,
