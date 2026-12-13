@@ -124,6 +124,7 @@ function SidebarLabsPreviewRow() {
   const realmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
   const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
   const pinnedInFolders = useRealmDataStore((data) => data.pinnedInFolders);
+  const coloredGroupsEnabled = settings.sidebarThreadGroupTint;
   const pinnedStyleEnabled = usePinnedThreadStyleStore((state) => state.enabled);
   const pinnedLargeIcon = usePinnedThreadStyleStore((state) => state.largeIcon);
   return (
@@ -134,6 +135,7 @@ function SidebarLabsPreviewRow() {
       boringSidebarEnabled={settings.boringSidebarEnabled}
       boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
       threadGroupsEnabled={settings.threadGroupsEnabled}
+      coloredGroupsEnabled={coloredGroupsEnabled}
       pinnedStyleEnabled={pinnedStyleEnabled}
       pinnedLargeIcon={pinnedLargeIcon}
     />
