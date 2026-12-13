@@ -89,6 +89,32 @@ jobs:
           T3CODE_TELEMETRY_CHANNEL: dev
         run: vp run build:desktop:bundle
 
+      - name: Brand the web interface as G3code
+        shell: bash
+        run: |
+          set -euo pipefail
+          client=apps/server/dist/client
+          cp assets/g3code/g3code-web-apple-touch-180.png "$client/apple-touch-icon.png"
+          cp assets/g3code/g3code-web-favicon-16x16.png "$client/favicon-16x16.png"
+          cp assets/g3code/g3code-web-favicon-32x32.png "$client/favicon-32x32.png"
+          cp assets/g3code/g3code-web-favicon.ico "$client/favicon.ico"
+          cp assets/g3code/g3code-web-icon-192x192.png "$client/icon-192x192.png"
+          cp assets/g3code/g3code-web-icon-512x512.png "$client/icon-512x512.png"
+          sed -i 's#<title>T3 Code</title>#<title>G3code</title>#; s#aria-label="T3 Code splash screen"#aria-label="G3code splash screen"#; s#alt="T3 Code"#alt="G3code"#' "$client/index.html"
+          sed -i 's#"name": "T3 Code"#"name": "G3code"#; s#"short_name": "T3 Code"#"short_name": "G3code"#' "$client/manifest.webmanifest"
+
+      - name: Package the web interface for T3 Code's custom frontend
+        shell: bash
+        run: cd apps/server/dist/client && zip -qr "$GITHUB_WORKSPACE/g3code-web.zip" . -x '*.map'
+
+      - name: Upload the web interface
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g3code-web
+          path: g3code-web.zip
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Stage web asset manifest
         shell: bash
         run: |
@@ -517,6 +543,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Download the web interface
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: g3code-web
+          path: release-assets
+
       - name: Download macOS artifacts
         if: needs.desktop_mac_arm64.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
