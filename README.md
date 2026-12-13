@@ -85,6 +85,7 @@ Isolated workspaces for your projects, such as _Work_, _Open source_ and _Home_.
 Nested folders for your projects, with their own icon and color. They never touch your files on disk.
 
 - Drag projects, threads and folders to reorganize. Right-click for icons, colors and **Move to folder**, including **Add virtual folder…** with a parent.
+- Split a project between folders: select threads (Ctrl or Cmd + click), right-click, **Move to folder**. The project then shows in both folders, each with its own threads, and **+** there starts a thread in that folder.
 - A project with no open thread is hidden, so the tree shows what you are working on.
 - **Pinned threads in their folders** keeps pinned threads at the top of their folder instead of a separate section.
 - The same tree appears in the **New thread** palette and in **Settings → Projects**.
