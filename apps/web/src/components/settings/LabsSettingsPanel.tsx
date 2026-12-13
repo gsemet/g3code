@@ -18,6 +18,9 @@ import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { updateRealmData, useRealmDataStore } from "../../realmDataStore";
+import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
+import { setThreadGroupColorsEnabled, useThreadGroupColorStore } from "../../threadGroupColorStore";
+import { setThreadPromptEnabled, useThreadPromptStore } from "../../threadPromptStore";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
 import { RealmsLabsSection } from "./RealmsLabsSection";
@@ -46,6 +49,9 @@ export function LabsSettingsPanel() {
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
         <ThreadGroupsRow />
+        <ThreadGroupColorsRow />
+        <PinnedThreadsRow />
+        <ThreadPromptRow />
         <ConversationResourcesRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         <RealmsLabsSection />
@@ -113,6 +119,85 @@ function ThreadGroupsRow() {
           disabled={virtualFoldersEnabled}
           onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
           aria-label={gt`Thread groups`}
+        />
+      }
+    />
+  );
+}
+
+function ThreadGroupColorsRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useThreadGroupColorStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-group-colors")}
+      devicePreference
+      description={gt`Give each thread group its own pastel color, from the group's menu. Kept on this device.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setThreadGroupColorsEnabled(Boolean(checked))}
+          aria-label={gt`Colored thread groups`}
+        />
+      }
+    />
+  );
+}
+
+function PinnedThreadsRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = usePinnedThreadStyleStore((state) => state.enabled);
+  const largeIcon = usePinnedThreadStyleStore((state) => state.largeIcon);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("pinned-thread-style")}
+      devicePreference
+      description={gt`Highlight pinned threads in the sidebar and give each one its own icon, from the thread's right-click menu. Kept on this device.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setPinnedThreadStyle({ enabled: Boolean(checked) })}
+          aria-label={gt`Customize pinned threads`}
+        />
+      }
+    >
+      {enabled ? (
+        <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
+          <SettingsRow
+            {...searchableSetting("pinned-thread-large-icon")}
+            devicePreference
+            className="px-0 py-2 sm:px-0"
+            description={gt`Show a pinned thread's icon larger, on rows two lines tall or more.`}
+            control={
+              <Switch
+                checked={largeIcon}
+                onCheckedChange={(checked) => setPinnedThreadStyle({ largeIcon: Boolean(checked) })}
+                aria-label={gt`Larger icon`}
+              />
+            }
+          />
+        </div>
+      ) : null}
+    </SettingsRow>
+  );
+}
+
+function ThreadPromptRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useThreadPromptStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-prompt-enabled")}
+      devicePreference
+      description={gt`Send your own instructions with the first message of new threads. Write them on the Projects page.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setThreadPromptEnabled(Boolean(checked))}
+          aria-label={gt`Project instructions`}
         />
       }
     />
