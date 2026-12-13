@@ -18,7 +18,7 @@ export function CollapsibleSectionHeader({
 }: Omit<ComponentProps<"button">, "className" | "style" | "aria-expanded"> & {
   expanded?: boolean | undefined;
   tone?: keyof typeof tones;
-  variant?: "default" | "panel";
+  variant?: "default" | "panel" | "compact";
   accessory?: ReactNode;
 }) {
   const className = cn(
@@ -27,6 +27,7 @@ export function CollapsibleSectionHeader({
       ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       : "select-none",
     variant === "panel" ? "ps-2 pe-2.5" : "px-2",
+    variant === "compact" && "h-6",
     tones[tone].label,
   );
   const content = (
