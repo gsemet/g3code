@@ -567,6 +567,32 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta group related threads sidebar machines")],
   },
   {
+    id: "thread-group-colors",
+    title: msg("Colored thread groups"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta thread groups color pastel sidebar")],
+  },
+  {
+    id: "pinned-thread-style",
+    title: msg("Customize pinned threads"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta pinned threads highlight icon emoji role sidebar")],
+  },
+  {
+    id: "pinned-thread-large-icon",
+    title: msg("Larger icon"),
+    to: "/settings/labs",
+    // Shown inside the pinned threads row only while it is on, so search lands on the parent.
+    targetId: "pinned-thread-style",
+    searchTerms: [msg("beta pinned threads large icon")],
+  },
+  {
+    id: "thread-prompt-enabled",
+    title: msg("Project instructions"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta prompt instructions first message new threads language")],
+  },
+  {
     id: "conversation-resources",
     title: msg("Conversation resources"),
     to: "/settings/labs",

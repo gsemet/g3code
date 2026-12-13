@@ -15,6 +15,8 @@ export type ThreadActionMenuId =
   | "project-settings"
   | "pin"
   | "unpin"
+  | "change-pin-icon"
+  | "reset-pin-icon"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -125,6 +127,8 @@ export interface ThreadActionMenuState {
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
   readonly isPinned: boolean;
+  /** Present when a pinned thread can take its own icon; `custom` once it has one. */
+  readonly pinnedIcon?: { readonly custom: boolean } | undefined;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
@@ -173,6 +177,9 @@ export type SidebarThreadMenuState = Omit<
 export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean {
   if (action === "move-to-folder" || action.startsWith("move-to-folder:")) return false;
   return ![
+    // Kept on this device.
+    "change-pin-icon",
+    "reset-pin-icon",
     "find",
     "organize",
     "hand-off",
@@ -374,6 +381,19 @@ function lockForReadOnly(
   });
 }
 
+function pinnedIconMenuItems(
+  pinnedIcon: ThreadActionMenuState["pinnedIcon"],
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (!pinnedIcon) return [];
+  return [
+    { id: "change-pin-icon", label: resolve(msg("Change icon…")) },
+    ...(pinnedIcon.custom
+      ? [{ id: "reset-pin-icon" as const, label: resolve(msg("Reset icon")) }]
+      : []),
+  ];
+}
+
 /**
  * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
  * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
@@ -394,6 +414,7 @@ export function buildSidebarThreadMenuItems(
             : { id: "pin" as const, label: resolve(msg({ context: "verb, pin the thread" })`Pin`) },
         ]
       : []),
+    ...pinnedIconMenuItems(state.pinnedIcon, resolve),
     ...(state.supports.snooze
       ? [
           state.isSnoozed
@@ -608,6 +629,7 @@ export function buildThreadActionMenuItems(
             : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
         ]
       : []),
+    ...pinnedIconMenuItems(state.pinnedIcon, resolve),
     ...(state.supports.settlement
       ? [
           state.isSettled
