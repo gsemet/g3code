@@ -214,6 +214,8 @@ import {
   isThreadTriageAction,
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
+import { openPinnedThreadIconDialog } from "./PinnedThreadIconDialog";
+import { pinnedThreadIconMenuState, setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
 import {
@@ -3525,6 +3527,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   : {}),
                 branch: thread.branch ?? null,
                 isPinned,
+                pinnedIcon: pinnedThreadIconMenuState(threadKey, isPinned),
                 isSettled,
                 isSnoozed,
                 canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
@@ -3631,6 +3634,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unpin":
             attemptUnpin(threadRef);
+            return;
+          case "change-pin-icon":
+            openPinnedThreadIconDialog(threadKey, thread.title);
+            return;
+          case "reset-pin-icon":
+            setPinnedThreadIcon(threadKey, null);
             return;
           case "turn-into-project": {
             const result = await turnThreadIntoProject(threadRef);

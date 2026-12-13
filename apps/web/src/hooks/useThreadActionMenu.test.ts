@@ -46,6 +46,7 @@ vi.mock("../components/ThreadGroupDialog", () => ({
   useSetThreadGroups: () => vi.fn(),
 }));
 vi.mock("react", () => ({
+  lazy: () => () => null,
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),
 }));

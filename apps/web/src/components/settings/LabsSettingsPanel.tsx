@@ -22,6 +22,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { useRealmDataStore } from "../../realmDataStore";
+import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
@@ -54,6 +55,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
         <RealmsLabsSection />
+        <PinnedThreadsRow />
       </SettingsSection>
       <SettingsSection id="beta" title={gt`Beta`}>
         <BroadcastModeRow />
@@ -76,6 +78,8 @@ function SidebarLabsPreviewRow() {
   const realmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
   const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
   const pinnedInFolders = useRealmDataStore((data) => data.pinnedInFolders);
+  const pinnedStyleEnabled = usePinnedThreadStyleStore((state) => state.enabled);
+  const pinnedLargeIcon = usePinnedThreadStyleStore((state) => state.largeIcon);
   return (
     <SidebarLabsPreview
       realmsEnabled={realmsEnabled}
@@ -84,6 +88,8 @@ function SidebarLabsPreviewRow() {
       boringSidebarEnabled={settings.boringSidebarEnabled}
       boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
       threadGroupsEnabled={settings.threadGroupsEnabled}
+      pinnedStyleEnabled={pinnedStyleEnabled}
+      pinnedLargeIcon={pinnedLargeIcon}
     />
   );
 }
@@ -216,6 +222,45 @@ function ThreadGroupTintRow() {
         />
       }
     />
+  );
+}
+
+function PinnedThreadsRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = usePinnedThreadStyleStore((state) => state.enabled);
+  const largeIcon = usePinnedThreadStyleStore((state) => state.largeIcon);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("pinned-thread-style")}
+      devicePreference
+      description={gt`Highlight pinned threads in the sidebar and give each one its own icon, from the thread's right-click menu. Kept on this device.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setPinnedThreadStyle({ enabled: Boolean(checked) })}
+          aria-label={gt`Customize pinned threads`}
+        />
+      }
+    >
+      {enabled ? (
+        <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
+          <SettingsRow
+            {...searchableSetting("pinned-thread-large-icon")}
+            devicePreference
+            className="px-0 py-2 sm:px-0"
+            description={gt`Show a pinned thread's icon larger, on rows two lines tall or more.`}
+            control={
+              <Switch
+                checked={largeIcon}
+                onCheckedChange={(checked) => setPinnedThreadStyle({ largeIcon: Boolean(checked) })}
+                aria-label={gt`Larger icon`}
+              />
+            }
+          />
+        </div>
+      ) : null}
+    </SettingsRow>
   );
 }
 
