@@ -29,6 +29,7 @@ import { useRealmDataStore } from "../../realmDataStore";
 import { setGroupTintCopy, useGroupTintEnabled } from "../../hooks/useGroupTint";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
+import { setThreadPromptEnabled, useThreadPromptStore } from "../../threadPromptStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
@@ -156,6 +157,7 @@ function LabsSettings() {
         <PinnedThreadsRow />
       </SettingsSection>
       <SettingsSection id="beta" title={gt`Beta`}>
+        <ThreadPromptRow />
         <ConversationResourcesRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -312,6 +314,26 @@ function PinnedThreadsRow() {
         </div>
       ) : null}
     </SettingsRow>
+  );
+}
+
+function ThreadPromptRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useThreadPromptStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-prompt-enabled")}
+      devicePreference
+      description={gt`Send your own instructions with the first message of new threads. Write them on the Projects page.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setThreadPromptEnabled(Boolean(checked))}
+          aria-label={gt`Project instructions`}
+        />
+      }
+    />
   );
 }
 
