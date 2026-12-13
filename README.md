@@ -89,7 +89,7 @@ Nested folders for your projects, with their own icon and color. They never touc
 - A project with no open thread is hidden, so the tree shows what you are working on.
 - **Pinned threads in their folders** keeps pinned threads at the top of their folder instead of a separate section.
 - The same tree appears in the **New thread** palette and in **Settings → Projects**.
-- **Colored virtual folders** tints each folder in a soft pastel.
+- Turn on **Group color background** (Settings → Labs) and virtual folders, and projects with a colored icon, get a soft tint. Right-click a project, then **Change icon and color…**, to pick one.
 
 ### Inbox and shelves
 
