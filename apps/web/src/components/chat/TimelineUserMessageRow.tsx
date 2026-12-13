@@ -105,6 +105,8 @@ import {
   userMessageFileLabel,
 } from "./TimelineUserMessageRow.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { THREAD_PROMPT_KIND } from "../../threadPromptStore";
+import { ThreadPromptChip } from "./ThreadPromptChip";
 
 // Drawn inside the media so dark screenshots keep an edge on the dark background.
 const MEDIA_EDGE_CLASS_NAME =
@@ -832,6 +834,12 @@ function UserTimelineRow({
     event.clipboardData.setData(COMPOSER_CONTEXT_CLIPBOARD_MIME, fragment);
   };
   const renderContextReference = (reference: ChatMarkdownContextReference) => {
+    if (reference.kind === THREAD_PROMPT_KIND)
+      return (
+        <span data-thread-find-ignore>
+          <ThreadPromptChip record={resolvedContext.recordsById.get(reference.contextId)} />
+        </span>
+      );
     const record = asKnownContextRecord(resolvedContext.recordsById.get(reference.contextId));
     if (record?.kind === "file" && userAudio.some((file) => file.id === record.attachmentId))
       return null;
