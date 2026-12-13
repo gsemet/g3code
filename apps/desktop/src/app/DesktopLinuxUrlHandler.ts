@@ -76,6 +76,9 @@ const escapeUrlHandlerExecTarget = (value: string): string =>
     ? escapeDesktopEntryExecArgument(value)
     : escapeDesktopEntryString(value.replaceAll("%", "%%"));
 
+// G3code never takes the `t3code://` links of the session from the T3 Code app beside it.
+const linuxHandledScheme = (scheme: string) => scheme.replace(/^t3code/, "g3code");
+
 // The AppImage integration entry owns the window identity. This
 // hidden URL-only entry must not compete with it for StartupWMClass matching.
 export function renderUrlHandlerDesktopEntry(input: {
@@ -93,7 +96,7 @@ export function renderUrlHandlerDesktopEntry(input: {
     "Terminal=false",
     "NoDisplay=true",
     "StartupNotify=false",
-    `MimeType=x-scheme-handler/${input.scheme};`,
+    `MimeType=x-scheme-handler/${linuxHandledScheme(input.scheme)};`,
     "",
   ].join("\n");
 }
@@ -392,7 +395,11 @@ export const make = Effect.gen(function* () {
     Effect.gen(function* () {
       const command = ChildProcess.make(
         "xdg-mime",
-        ["default", environment.linuxDesktopEntryName, `x-scheme-handler/${scheme}`],
+        [
+          "default",
+          environment.linuxDesktopEntryName,
+          `x-scheme-handler/${linuxHandledScheme(scheme)}`,
+        ],
         {
           stdin: "ignore",
           stdout: "ignore",
