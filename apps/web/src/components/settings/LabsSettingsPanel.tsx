@@ -27,6 +27,7 @@ import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-fi
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { useRealmDataStore } from "../../realmDataStore";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
+import { setThreadGroupColorsEnabled, useThreadGroupColorStore } from "../../threadGroupColorStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
@@ -124,6 +125,7 @@ function SidebarLabsPreviewRow() {
   const realmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
   const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
   const pinnedInFolders = useRealmDataStore((data) => data.pinnedInFolders);
+  const coloredGroupsEnabled = useThreadGroupColorStore((state) => state.enabled);
   const pinnedStyleEnabled = usePinnedThreadStyleStore((state) => state.enabled);
   const pinnedLargeIcon = usePinnedThreadStyleStore((state) => state.largeIcon);
   return (
@@ -134,6 +136,7 @@ function SidebarLabsPreviewRow() {
       boringSidebarEnabled={settings.boringSidebarEnabled}
       boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
       threadGroupsEnabled={settings.threadGroupsEnabled}
+      coloredGroupsEnabled={coloredGroupsEnabled}
       pinnedStyleEnabled={pinnedStyleEnabled}
       pinnedLargeIcon={pinnedLargeIcon}
     />
@@ -149,6 +152,7 @@ function LabsSettings() {
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <RealmsLabsSection />
+        <ThreadGroupColorsRow />
         <PinnedThreadsRow />
       </SettingsSection>
       <SettingsSection id="beta" title={gt`Beta`}>
@@ -237,6 +241,43 @@ function ThreadGroupsRow() {
           <SharedTooltipTrigger
             render={<span className="inline-flex" />}
             label={gt`Turn off Virtual project folders first.`}
+          >
+            {control}
+          </SharedTooltipTrigger>
+        ) : (
+          control
+        )
+      }
+    />
+  );
+}
+
+function ThreadGroupColorsRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
+  const enabled = useThreadGroupColorStore((state) => state.enabled);
+  const gt = useGT();
+  const canUseColors = virtualFoldersEnabled || settings.threadGroupsEnabled;
+  const control = (
+    <Switch
+      checked={enabled && canUseColors}
+      disabled={!canUseColors}
+      onCheckedChange={(checked) => setThreadGroupColorsEnabled(Boolean(checked))}
+      aria-label={gt`Colored thread groups or virtual folders`}
+    />
+  );
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-group-colors")}
+      devicePreference
+      description={gt`Give each thread group or virtual folder its own pastel color, from its menu. Requires Thread groups or Virtual project folders. Kept on this device.`}
+      status={!canUseColors ? gt`Requires Thread groups or Virtual project folders.` : undefined}
+      control={
+        !canUseColors ? (
+          <SharedTooltipTrigger
+            render={<span className="inline-flex" />}
+            label={gt`Enable Thread groups or Virtual project folders first.`}
           >
             {control}
           </SharedTooltipTrigger>
