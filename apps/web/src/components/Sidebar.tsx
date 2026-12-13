@@ -210,6 +210,7 @@ import {
   threadActionRequiresOperate,
 } from "./threadActionMenu.logic";
 import { openPinnedThreadIconDialog } from "./PinnedThreadIconDialog";
+import { openProjectIconDialog } from "./ProjectIconMenuDialog";
 import { pinnedThreadIconMenuState, setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
@@ -1419,6 +1420,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              { id: "change-icon", label: gt`Change icon and color…`, icon: "palette" },
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1437,6 +1439,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "change-icon":
+            openProjectIconDialog(group);
             return;
           case "project-settings":
             openProjectSettings(group);
