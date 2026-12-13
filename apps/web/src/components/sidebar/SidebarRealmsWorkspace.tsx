@@ -70,6 +70,7 @@ import {
 import { cn } from "../../lib/utils";
 import { readLocalApi } from "../../localApi";
 import { useRealmUiStore } from "../../realmUiStore";
+import { useThreadGroupColorStore } from "../../threadGroupColorStore";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -88,6 +89,7 @@ import {
 import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { RealmPaneResizeHandle } from "./RealmPaneResizeHandle";
+import { REALM_FOLDER_TINT_CLASS_NAMES } from "./realmFolderTint";
 import {
   RealmEditorDialog,
   RealmFolderDialog,
@@ -729,6 +731,7 @@ function SidebarFoldersHierarchySection(props: {
   ) => ReactNode;
 }) {
   const gt = useGT();
+  const folderColorsEnabled = useThreadGroupColorStore((state) => state.enabled);
   const [dropTarget, setDropTarget] = useState<FolderDropTarget | null>(null);
   const activeDropTarget = props.dragPayload !== null ? dropTarget : null;
   const setDropTargetIfChanged = (next: FolderDropTarget | null) => {
@@ -1122,7 +1125,8 @@ function SidebarFoldersHierarchySection(props: {
     const activityCounts = computeRealmFolderActivityCounts(folder, props.lastVisitedAtById);
     const hasChildren =
       folder.folders.length > 0 || folder.projects.length > 0 || folder.orphanThreads.length > 0;
-    const tint: string | undefined = undefined;
+    const tint =
+      folderColorsEnabled && folder.color ? REALM_FOLDER_TINT_CLASS_NAMES[folder.color] : undefined;
     const childTinted = Boolean(tint) || parentTinted;
     const hasTrailingProjects = folder.projects.length > 0;
     const hasTrailingOrphans = folder.orphanThreads.length > 0;
