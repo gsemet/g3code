@@ -55,9 +55,8 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\g3.ps1"
 
 Each run:
 
-1. saves a copy of T3 Code's database to `~/.g3code/backups` (the last three are kept),
-2. downloads the newest G3code interface from the latest [release](https://github.com/gsemet/g3code/releases) into `~/.g3code/frontend`,
-3. opens T3 Code.
+1. looks for a newer G3code interface in the latest [release](https://github.com/gsemet/g3code/releases) (at most once an hour), checks its SHA-256 and puts it in `~/.g3code/frontend`,
+2. opens T3 Code.
 
 The first time, in T3 Code choose **View → Use Custom Frontend…** (tap **Alt** to show the menu on Windows and Linux) and paste the folder the launcher prints. It is already in your clipboard on macOS and Windows. **View → Restore Bundled Frontend** takes you back to the stock interface. Send your drafts before you reload: T3 Code refreshes the window.
 
@@ -123,7 +122,6 @@ Instructions sent with the first message of every new thread you start, for all 
 | ------------------------------------- | ------------------------------------------------------------------------------- |
 | Sessions, sign-ins, providers, agents | T3 Code (`~/.t3`), untouched                                                    |
 | Realms, folders, icons, colors, links | This device's browser storage (`localStorage`), never the server                |
-| Backups of T3 Code's database         | `~/.g3code/backups`, made by the launchers                                      |
 | The G3code desktop app                | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data |
 
 Realms, folders and the other settings above are not synced between devices yet.
