@@ -95,6 +95,9 @@ import {
 import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { RealmPaneResizeHandle } from "./RealmPaneResizeHandle";
+import { groupIconColor } from "../../projectIconColors";
+import { useGroupTintEnabled } from "../../hooks/useGroupTint";
+import { REALM_FOLDER_TINT_CLASS_NAMES } from "./realmFolderTint";
 import { REALM_STATUS_DOT_CLASS_NAME } from "./realmStatusDot";
 import {
   RealmEditorDialog,
@@ -767,6 +770,7 @@ function SidebarFoldersHierarchySection(props: {
   ) => ReactNode;
 }) {
   const gt = useGT();
+  const folderColorsEnabled = useGroupTintEnabled();
   const [dropTarget, setDropTarget] = useState<FolderDropTarget | null>(null);
   const activeDropTarget = props.dragPayload !== null ? dropTarget : null;
   const setDropTargetIfChanged = (next: FolderDropTarget | null) => {
@@ -929,6 +933,10 @@ function SidebarFoldersHierarchySection(props: {
         (placement === "after" && draggedIndex === targetIndex + 1)
       );
     };
+    const projectColor = folderColorsEnabled
+      ? groupIconColor(node.group.projectIcon ?? undefined)
+      : undefined;
+    const projectTint = projectColor ? REALM_FOLDER_TINT_CLASS_NAMES[projectColor] : undefined;
     const projectCounts = computeRealmProjectActivityCounts(node, props.lastVisitedAtById);
     const projectThreadKeys = node.openThreads.map((thread) =>
       scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
@@ -996,7 +1004,10 @@ function SidebarFoldersHierarchySection(props: {
               placement,
             });
           }}
-          className="relative flex items-center"
+          className={cn(
+            "relative flex items-center",
+            projectTint && ["rounded-md bg-(--folder-tint)/22", projectTint],
+          )}
         >
           {projectDropPlacement !== null ? (
             <span
@@ -1160,7 +1171,9 @@ function SidebarFoldersHierarchySection(props: {
     const activityCounts = computeRealmFolderActivityCounts(folder, props.lastVisitedAtById);
     const hasChildren =
       folder.folders.length > 0 || folder.projects.length > 0 || folder.orphanThreads.length > 0;
-    const tint: string | undefined = undefined;
+    const folderColor = folder.color;
+    const tint =
+      folderColorsEnabled && folderColor ? REALM_FOLDER_TINT_CLASS_NAMES[folderColor] : undefined;
     const childTinted = Boolean(tint) || parentTinted;
     const hasTrailingProjects = folder.projects.length > 0;
     const hasTrailingOrphans = folder.orphanThreads.length > 0;
