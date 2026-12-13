@@ -44,6 +44,7 @@ import {
   SIDEBAR_SORTABLE_DRAG_DISABLED,
   SIDEBAR_SORTABLE_DRAG_ENABLED,
 } from "./SidebarThreadRow";
+import { ThreadGroupColorMenu, useThreadGroupTint } from "./threadGroupColor";
 import { Button } from "../ui/button";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import {
@@ -207,6 +208,7 @@ export function SidebarThreadGroup(props: {
   const snoozed = section === "snoozed";
   // Pinning promotes snoozed and settled threads, so those sections do not offer it.
   const pinnable = !settled && !snoozed;
+  const tint = useThreadGroupTint(group.id);
   const m = useMessages();
   const [presets, setPresets] = useState<readonly SnoozePreset[]>([]);
   const [destinations, setDestinations] = useState<readonly ThreadGroupDestination[]>([]);
@@ -253,6 +255,7 @@ export function SidebarThreadGroup(props: {
       className={cn(
         "group/thread-group relative flex h-9 shrink-0 list-none items-center pt-1",
         dragging && "z-20 rounded-md bg-sidebar shadow-lg",
+        tint,
       )}
       style={{
         transform: props.contextDrag ? undefined : CSS.Translate.toString(transform),
@@ -277,6 +280,16 @@ export function SidebarThreadGroup(props: {
         setMenuOpen(true);
       }}
     >
+      {tint ? (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-1 bottom-0 rounded-t-lg bg-(--group-tint)/22",
+            // An open thread's row still hangs below a collapsed heading.
+            collapsed && !active && "rounded-b-lg",
+          )}
+        />
+      ) : null}
       <button
         type="button"
         data-sidebar-row={id}
@@ -291,10 +304,15 @@ export function SidebarThreadGroup(props: {
           active
             ? "text-sidebar-foreground"
             : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+          tint && "relative hover:bg-(--group-tint)/18",
         )}
       >
         <ChevronDownIcon
-          className={cn("size-3 shrink-0 text-icon-muted", collapsed && "-rotate-90")}
+          className={cn(
+            "size-3 shrink-0 text-icon-muted",
+            tint && "text-(--group-tint)",
+            collapsed && "-rotate-90",
+          )}
         />
         <span className="min-w-0 flex-1 truncate" dir={textDirection(group.name)}>
           {group.name}
@@ -474,6 +492,7 @@ export function SidebarThreadGroup(props: {
             </MenuSub>
           )}
           <MenuSeparator />
+          <ThreadGroupColorMenu groupId={group.id} />
           <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("rename")}>
             <PencilIcon />
             <T>Rename group</T>
