@@ -39,13 +39,16 @@ Every fork feature MUST converge to the smallest possible footprint in upstream 
 
 G3code is a complement to the T3 Code app installed beside it, never a replacement. The installed T3 Code is the reference: it owns `~/.t3`, its database, its providers and its agents.
 
+**The way to use it is inside T3 Code.** The launchers at the repo root (`g3.cmd`/`g3.ps1` on Windows, `g3.command`/`g3.sh` on macOS, `g3.sh` on Linux) download the web interface each release publishes (`g3code-web.zip`) into `~/.g3code/frontend`, saves a copy of T3 Code's database to `~/.g3code/backups` and opens T3 Code, which loads that folder through **View → Use Custom Frontend…** (see [docs/user/custom-frontends.md](docs/user/custom-frontends.md)). Sessions, sign-ins and connections are T3 Code's own. **View → Restore Bundled Frontend** goes back. An interface newer than the installed app may expect features it lacks: keep the upstream base close to the release in use.
+
+The separate G3code desktop app below has its own server and data, so it shows none of T3 Code's sessions until paired.
+
 - **Own home.** G3code keeps everything in `~/.g3code` (database, settings, secrets) and in the Electron profile `g3code-v2`, with its own app id. Upstream gives one server per home (`server-owner.sqlite`), so G3code never opens `~/.t3`. Both apps run at the same time.
 - **Nothing shared on the machine.** Keep these true across rebases, and check new upstream desktop code for more: the staged package name is `g3code` (it names the Windows install folder and updater cache); the backend port scan starts at 3873, not 3773; G3code never installs the `t3` command and marks its launcher as its own; it never claims `t3code://` (`apps/desktop/src/app/keepT3CodeLinks.ts` blocks the claim Clerk's bridge makes at startup); it has its own compile cache.
 - **Still shared if turned on.** A WSL backend would use the distro's `~/.t3`, Tailscale Serve has one port 443, and the Linux screen-capture setups install into shared folders. All are off by default: leave them to T3 Code.
 - **See T3's threads through pairing.** In T3 Code turn on **Settings → Sharing & access → Network access** and create a pairing link, then paste it in G3code under **Settings → Connections → Add environment** (do not click it: `t3code://` links open the T3 Code app). Threads, agents and data stay on T3's server; G3code is the interface.
 - **No contract, server, `client-runtime` or database change.** Fork data lives in the frontend, on this device: `apps/web/src/realmDataStore.ts` (Realms, Virtual Folders, Labs flags) and `apps/web/src/threadLinksStore.ts` (links of a conversation). Never in `ServerSettings` or `ClientSettings`: an installed server drops keys it does not declare.
 - **Desktop changes stay at the identity layer:** product name, app id, icon, profile and home directory. Nothing else in `apps/desktop`.
-- **Also loadable in T3 Code.** Because the UI patches touch `apps/web` only, the same build runs inside the official app through **View → Use Custom Frontend…** (see [docs/user/custom-frontends.md](docs/user/custom-frontends.md)). Base that build on the installed release (`git rebase v<version from About T3 Code>`).
 
 ## CI & Platform Priorities
 
