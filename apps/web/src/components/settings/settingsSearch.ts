@@ -596,6 +596,28 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta popout pop out detach floating standalone thread window")],
     desktopOnly: true,
   },
+  {
+    id: "realms",
+    title: msg("Realms"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta realms workspaces project isolation silence notifications switcher")],
+  },
+  {
+    id: "virtual-folders",
+    title: msg("Virtual project folders"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta virtual folders nested hierarchy docked activity resizable panes icons colors"),
+    ],
+  },
+  {
+    id: "pinned-in-folders",
+    title: msg("Pinned threads in their folders"),
+    to: "/settings/labs",
+    // Shown inside the virtual folders row only while it is on, so search lands on the parent.
+    targetId: "virtual-folders",
+    searchTerms: [msg("beta pinned threads on top virtual folders project order")],
+  },
 
   {
     id: "open-threads-at-last-user-message",
