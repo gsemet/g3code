@@ -22,6 +22,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { useRealmDataStore } from "../../realmDataStore";
+import { setGroupTintCopy, useGroupTintEnabled } from "../../hooks/useGroupTint";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -78,6 +79,7 @@ function SidebarLabsPreviewRow() {
   const realmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
   const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
   const pinnedInFolders = useRealmDataStore((data) => data.pinnedInFolders);
+  const coloredGroupsEnabled = useGroupTintEnabled();
   const pinnedStyleEnabled = usePinnedThreadStyleStore((state) => state.enabled);
   const pinnedLargeIcon = usePinnedThreadStyleStore((state) => state.largeIcon);
   return (
@@ -88,6 +90,7 @@ function SidebarLabsPreviewRow() {
       boringSidebarEnabled={settings.boringSidebarEnabled}
       boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
       threadGroupsEnabled={settings.threadGroupsEnabled}
+      coloredGroupsEnabled={coloredGroupsEnabled}
       pinnedStyleEnabled={pinnedStyleEnabled}
       pinnedLargeIcon={pinnedLargeIcon}
     />
@@ -204,7 +207,7 @@ function ThreadGroupsRow() {
 
 function ThreadGroupTintRow() {
   const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
+  const groupTintEnabled = useGroupTintEnabled();
   const updateSettings = useUpdateScopedSettings();
   const gt = useGT();
   return (
@@ -214,10 +217,11 @@ function ThreadGroupTintRow() {
       description={gt`Tint a thread group and its threads with the group's icon color.`}
       control={
         <Switch
-          checked={settings.sidebarThreadGroupTint}
-          onCheckedChange={(checked) =>
-            updateSettings({ sidebarThreadGroupTint: Boolean(checked) })
-          }
+          checked={groupTintEnabled}
+          onCheckedChange={(checked) => {
+            setGroupTintCopy(Boolean(checked));
+            updateSettings({ sidebarThreadGroupTint: Boolean(checked) });
+          }}
           aria-label={gt`Group color background`}
         />
       }

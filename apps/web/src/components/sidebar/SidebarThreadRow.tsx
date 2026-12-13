@@ -1322,8 +1322,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   };
 
   // A thread dragged on its own can land in another group, so it drops its tint.
-  const groupTint =
-    variant === "outline" && props.dragInGroup == null ? props.groupTint : undefined;
+  const groupTint = props.dragInGroup == null ? props.groupTint : undefined;
   const rowSurfaceClassName = cn(
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
@@ -1341,11 +1340,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           : shouldRecede
             ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
             : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
+    // On a folder's tint the selected row takes a stronger shade with an outline, and a pinned row
+    // a lighter one with a bar, so neither passes for the folder's own heading.
+    "in-[.realm-tinted]:before:absolute in-[.realm-tinted]:before:inset-y-1 in-[.realm-tinted]:before:start-0 in-[.realm-tinted]:before:w-0.5 in-[.realm-tinted]:before:rounded-full",
+    (props.isActive || isSelected) &&
+      "in-[.realm-tinted]:bg-(--folder-tint)/40 in-[.realm-tinted]:ring-1 in-[.realm-tinted]:ring-(--folder-tint) in-[.realm-tinted]:ring-inset",
     pinStyle.highlight &&
       !props.isActive &&
       !isSelected &&
       props.sweepAction === null &&
-      pinnedThreadSurfaceClassName,
+      cn(
+        pinnedThreadSurfaceClassName,
+        "in-[.realm-tinted]:bg-(--folder-tint)/16 in-[.realm-tinted]:before:bg-(--folder-tint)",
+      ),
     shouldRecede &&
       (status === "preparing" || status === "working") &&
       "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
@@ -1962,11 +1969,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          (outline || groupTint) && "relative",
+          // A row outside its group (the Inbox) carries the tint alone, so it still matches the group.
           groupTint &&
             cn(
               "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
-              props.lastInGroup && "before:rounded-b-md",
+              (props.lastInGroup || !outline) && "before:rounded-b-md",
+              !outline && "before:rounded-t-md",
               projectIconTintClassName(groupTint),
             ),
         )}
