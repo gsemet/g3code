@@ -273,6 +273,7 @@ import {
   useClientSettingsHydrated,
   useEnvironmentSettings,
 } from "../hooks/useSettings";
+import { useThreadLinksStore } from "../threadLinksStore";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
@@ -379,6 +380,7 @@ import {
 } from "./chat/PanelLayoutControls";
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
 import { ThreadDetailsPanel } from "./chat/ThreadDetailsPanel";
+import { ThreadResourcesBubble } from "./chat/ThreadResourcesBubble";
 import { NoActiveThreadState } from "./NoActiveThreadState";
 import {
   offersWorkspaceModes,
@@ -775,6 +777,7 @@ export default function ChatView(props: ChatViewProps) {
   })();
   const settings = useEnvironmentSettings(environmentId);
   const clientSettingsHydrated = useClientSettingsHydrated();
+  const conversationResourcesEnabled = useThreadLinksStore((state) => state.enabled);
   const timestampFormat = settings.timestampFormat;
   const navigate = useNavigate();
   // Selects a quote link's location only: any other navigation would render the outgoing
@@ -4331,6 +4334,15 @@ export default function ChatView(props: ChatViewProps) {
                           aria-busy={queuedRunEdit.isSaving}
                         >
                           <div className="relative z-10">
+                            {conversationResourcesEnabled && activeThreadRef && isServerThread ? (
+                              <ThreadResourcesBubble
+                                key={routeThreadKey}
+                                threadRef={activeThreadRef}
+                                canEdit={canOperateThread}
+                                onImageExpand={onExpandTimelineImageStable}
+                                onFileOpen={openFileAttachmentStable}
+                              />
+                            ) : null}
                             {showProviderSubagentBar ? (
                               <ProviderSubagentBar
                                 provider={selectedProviderEntry ?? null}
