@@ -21,6 +21,7 @@ import { useRealmDataStore } from "../../realmDataStore";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadGroupColorsEnabled, useThreadGroupColorStore } from "../../threadGroupColorStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
+import { setThreadPromptEnabled, useThreadPromptStore } from "../../threadPromptStore";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
 import { RealmsLabsSection } from "./RealmsLabsSection";
@@ -51,6 +52,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupsRow />
         <ThreadGroupColorsRow />
         <PinnedThreadsRow />
+        <ThreadPromptRow />
         <ConversationResourcesRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         <RealmsLabsSection />
@@ -180,6 +182,26 @@ function PinnedThreadsRow() {
         </div>
       ) : null}
     </SettingsRow>
+  );
+}
+
+function ThreadPromptRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useThreadPromptStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-prompt-enabled")}
+      devicePreference
+      description={gt`Send your own instructions with the first message of new threads. Write them on the Projects page.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setThreadPromptEnabled(Boolean(checked))}
+          aria-label={gt`Project instructions`}
+        />
+      }
+    />
   );
 }
 
