@@ -26,6 +26,7 @@ import { toastManager } from "../ui/toast";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { useRealmDataStore } from "../../realmDataStore";
+import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
@@ -146,6 +147,7 @@ function LabsSettings() {
         <RealmsLabsSection />
       </SettingsSection>
       <SettingsSection id="beta" title={gt`Beta`}>
+        <ConversationResourcesRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -258,6 +260,26 @@ function ThreadGroupTintRow() {
             updateSettings({ sidebarThreadGroupTint: Boolean(checked) })
           }
           aria-label={gt`Group color background`}
+        />
+      }
+    />
+  );
+}
+
+function ConversationResourcesRow() {
+  const searchableSetting = useSearchableSetting();
+  const conversationResourcesEnabled = useThreadLinksStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("conversation-resources")}
+      devicePreference
+      description={gt`Show everything attached to a conversation, links included, in a bubble above it.`}
+      control={
+        <Switch
+          checked={conversationResourcesEnabled}
+          onCheckedChange={(checked) => setThreadResourcesEnabled(Boolean(checked))}
+          aria-label={gt`Conversation resources`}
         />
       }
     />
