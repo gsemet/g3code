@@ -576,6 +576,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta thread group tint colour background highlight sidebar")],
   },
   {
+    id: "thread-group-colors",
+    title: msg("Colored thread groups or virtual folders"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta thread groups virtual folders color pastel sidebar")],
+  },
+  {
     id: "pinned-thread-style",
     title: msg("Customize pinned threads"),
     to: "/settings/labs",
