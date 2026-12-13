@@ -79,6 +79,7 @@ import { newMessageId, newThreadId } from "~/lib/utils";
 import { planAdvanceToNextThread } from "../../advanceToNextThread";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { readPendingWorkspaceDefault } from "../../lib/draftWorkspaceDefaults";
+import { assignNewProjectlessThreadToActiveRealm } from "../../lib/realmNewThread";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import {
   beginBackgroundDraftSubmissionByRef,
@@ -1725,6 +1726,9 @@ export function useComposerSend(input: ComposerSendInput) {
             draftId === null ? null : useComposerDraftStore.getState().getDraftSession(draftId),
           )
         : null;
+      if (isLocalDraftThread && activeProjectIsScratch) {
+        assignNewProjectlessThreadToActiveRealm(environmentId, threadIdForSend);
+      }
       if (backgroundThreadRef) beginBackgroundDraftSubmissionByRef(backgroundThreadRef);
       const finishProjectCheck =
         baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()

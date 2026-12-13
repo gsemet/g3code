@@ -35,6 +35,7 @@ import type {
 } from "@t3tools/contracts/orchestrationV2";
 import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
 import * as Atom from "effect/reactivity/Atom";
+import { useRealmDataStore } from "../realmDataStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentProjects } from "./projects";
 import { useEnvironmentQuery } from "./query";
@@ -624,9 +625,10 @@ export function useEnvironmentSupportsReviewFileGroups(environmentId: Environmen
   );
 }
 
-/** Whether the environment's Labs → Thread groups setting is on. */
+/** Whether Labs → Thread groups applies here; Virtual Folders takes its place. */
 export function readEnvironmentThreadGroupsEnabled(environmentId: EnvironmentId): boolean {
   return (
+    !useRealmDataStore.getState().virtualFoldersEnabled &&
     appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.settings
       .threadGroupsEnabled === true
   );

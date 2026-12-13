@@ -85,6 +85,7 @@ Isolated workspaces for your projects, such as _Work_, _Open source_ and _Home_.
 Nested folders for your projects, with their own icon and color. They never touch your files on disk.
 
 - Drag projects, threads and folders to reorganize. Right-click for icons, colors and **Move to folder**, including **Add virtual folder…** with a parent.
+- Split a project between folders: select threads (Ctrl or Cmd + click), right-click, **Move to folder**. The project then shows in both folders, each with its own threads, and **+** there starts a thread in that folder.
 - A project with no open thread is hidden, so the tree shows what you are working on.
 - **Pinned threads in their folders** keeps pinned threads at the top of their folder instead of a separate section.
 - The same tree appears in the **New thread** palette and in **Settings → Projects**.
@@ -92,7 +93,7 @@ Nested folders for your projects, with their own icon and color. They never touc
 
 ### Inbox and shelves
 
-The Inbox is where things that wait on you appear: blocked threads (approvals, questions) and threads that finished while you were away. **Top** jumps to the first blocked one. Below it, **Working**, **Snoozed** and **Settled** sit at the foot of the sidebar, as in T3 Code. Opening a thread selects it in the folders and in the Inbox, and scrolls both to it.
+The Inbox is where things that wait on you appear: blocked threads (approvals, questions) and threads that finished while you were away (**To review**). Once you open one, it moves to **Done**, folded by default. **Top** jumps to the first blocked one. **Hide working**, on by default, leaves running threads out; untick it to list them under **Working**. **Snoozed** and **Settled** sit at the foot of the sidebar, as in T3 Code. Opening a thread selects it in the folders and in the Inbox, and scrolls both to it.
 
 <p align="center">
   <img src="./.github/readme/g3code-inbox.png" width="320" alt="The Inbox with an All realms checkbox, a Top button and the Working shelf at the foot of the sidebar" />
