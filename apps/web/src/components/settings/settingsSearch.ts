@@ -590,6 +590,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta pinned threads large icon")],
   },
   {
+    id: "thread-prompt-enabled",
+    title: msg("Project instructions"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta prompt instructions first message new threads language")],
+  },
+  {
     id: "conversation-resources",
     title: msg("Conversation resources"),
     to: "/settings/labs",
