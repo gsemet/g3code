@@ -1,123 +1,150 @@
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
+  <img src="./assets/g3code/g3code-web-icon-192x192.png" width="80" height="80" alt="G3code logo" />
 </p>
 
-<h1 align="center">T3 Code</h1>
+<h1 align="center">G3code</h1>
 
-<p align="center">The open-source control plane for coding agents.</p>
+<p align="center">A custom view for <a href="https://t3.codes">T3 Code</a>, and an optional server beside it. Your sessions, your agents, a sidebar built for many projects.</p>
 
 <p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+  <a href="https://github.com/gsemet/g3code/releases"><strong>Releases</strong></a> ·
+  <a href="#use-it-inside-t3-code">Use it inside T3 Code</a> ·
+  <a href="#what-g3code-adds">What it adds</a> ·
+  <a href="./GSEMET_FORK.md">Fork guide</a>
 </p>
 
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
+  <img src="./.github/readme/g3code-virtual-folders.png" width="320" alt="The G3code sidebar: a realm switcher, a Pinned section and colored Virtual Folders holding projects and threads" />
 </p>
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+> **G3code is an unofficial personal fork of [T3 Code](https://github.com/pingdotgg/t3code).** It is not affiliated with or endorsed by T3 Tools, Inc. See [Trademarks and forks](#trademarks-and-forks).
 
-It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, GitHub Copilot, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+## What this is
 
-## What you get
+T3 Code is the reference. It owns your sessions, your sign-ins, your providers and your agents. G3code does not replace any of that. It is a **different interface, drawn on top of the T3 Code you already have installed**, plus a small desktop app of its own.
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+It stays close to upstream on purpose. Every feature is one commit above `upstream/main`, behind its own switch in **Settings → Labs**, and stored on your device, so the T3 server and its database are never touched. Turn every switch off and you have T3 Code's interface again.
 
-## Install
+## Use it inside T3 Code
 
-### Desktop app
+This is the way most people should run it. T3 Code loads G3code's interface through its **Custom Frontend** feature ([docs](./docs/user/custom-frontends.md)). Your sessions, sign-ins and connections stay T3 Code's own.
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+Launchers sit at the root of this repository. Each one downloads the newest release, then opens T3 Code with G3code's interface:
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+| System  | Launcher                                         | How                                                    |
+| ------- | ------------------------------------------------ | ------------------------------------------------------ |
+| Windows | [`g3.cmd`](./g3.cmd) (runs [`g3.ps1`](./g3.ps1)) | Double-click `g3.cmd`, or run `.\g3.ps1` in PowerShell |
+| macOS   | [`g3.command`](./g3.command) (runs `g3.sh`)      | Double-click `g3.command`                              |
+| Linux   | [`g3.sh`](./g3.sh)                               | Run `./g3.sh`                                          |
 
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
-
-### Command line
-
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+Clone the repository, or download the launcher you need and keep it beside its helper. On macOS or Linux, `g3.sh` also works alone:
 
 ```bash
-curl -fsSL https://t3.codes/install.sh | sh
+mkdir -p ~/.g3code
+curl -fsSL https://raw.githubusercontent.com/gsemet/g3code/main/g3.sh -o ~/.g3code/g3
+chmod +x ~/.g3code/g3
+~/.g3code/g3
 ```
 
-On Windows, in PowerShell:
+On Windows, `g3.ps1` also works alone:
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+irm https://raw.githubusercontent.com/gsemet/g3code/main/g3.ps1 -OutFile "$env:USERPROFILE\g3.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\g3.ps1"
 ```
 
-To try it once without an install, run `npx t3@latest`.
+Each run:
 
-### Phone
+1. saves a copy of T3 Code's database to `~/.g3code/backups` (the last three are kept),
+2. downloads the newest G3code interface from the latest [release](https://github.com/gsemet/g3code/releases) into `~/.g3code/frontend`,
+3. opens T3 Code.
 
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+The first time, in T3 Code choose **View → Use Custom Frontend…** (tap **Alt** to show the menu on Windows and Linux) and paste the folder the launcher prints. It is already in your clipboard on macOS and Windows. **View → Restore Bundled Frontend** takes you back to the stock interface. Send your drafts before you reload: T3 Code refreshes the window.
 
-### Sign in to an agent
+> A custom frontend runs with your desktop permissions. Only use code you trust. A G3code interface newer than your T3 Code may expect features the app does not have yet, so keep T3 Code up to date.
 
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
+## The G3code desktop app
 
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
+Each [release](https://github.com/gsemet/g3code/releases) also has installers: macOS (arm64 `.dmg`), Windows (x64 `.exe`) and Linux (x64 `.AppImage`).
 
-## "Wait, what are you selling me?"
+This is a separate app. It runs its own server and keeps everything in `~/.g3code`, so it can run at the same time as T3 Code and never opens `~/.t3`. It shows none of T3 Code's sessions until you pair it: in T3 Code turn on **Settings → Sharing & access → Network access**, create a pairing link, and paste it in G3code under **Settings → Connections → Add environment**. Do not click the link, since `t3code://` links open T3 Code.
 
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
+## What G3code adds
 
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
+Every item below is off by default and lives in **Settings → Labs → Sidebar**. That section opens with a live preview of the sidebar, so you see each switch at work. Switches that cannot work together (for example Virtual Folders and Boring sidebar) switch each other off, with a tooltip that says why.
 
-## Documentation
+### Realms
 
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
+Isolated workspaces for your projects, such as _Work_, _Open source_ and _Home_. The switcher is one line at the top of the sidebar: `Realm: Work`. Each entry shows its project count and a dot when something in it is active. Pick **Projects without Realms** or **All projects** to widen the view.
 
-[All docs](./docs/README.md) has the full list.
+- Notifications from other realms stay quiet while you work in one. Tick **All realms** on the Inbox line to hear them all, and G3code switches realm for you when you open one of their threads.
+- Move any thread, including chats that belong to no project, to a realm from its right-click menu (**Move to realm**).
 
-## Contributing
+### Virtual Folders
 
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
+Nested folders for your projects, with their own icon and color. They never touch your files on disk.
 
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
+- Drag projects, threads and folders to reorganize. Right-click for icons, colors and **Move to folder**, including **Add virtual folder…** with a parent.
+- A project with no open thread is hidden, so the tree shows what you are working on.
+- **Pinned threads in their folders** keeps pinned threads at the top of their folder instead of a separate section.
+- The same tree appears in the **New thread** palette and in **Settings → Projects**.
+- **Colored virtual folders** tints each folder in a soft pastel.
+
+### Inbox and shelves
+
+The Inbox is where things that wait on you appear: blocked threads (approvals, questions) and threads that finished while you were away. **Top** jumps to the first blocked one. Below it, **Working**, **Snoozed** and **Settled** sit at the foot of the sidebar, as in T3 Code. Opening a thread selects it in the folders and in the Inbox, and scrolls both to it.
+
+<p align="center">
+  <img src="./.github/readme/g3code-inbox.png" width="320" alt="The Inbox with an All realms checkbox, a Top button and the Working shelf at the foot of the sidebar" />
+</p>
+
+### Pinned threads
+
+Pinned threads can be highlighted, and each gets its own icon (people and role emojis first), chosen from the thread's right-click menu.
+
+### Conversation resources
+
+A bubble above a conversation lists the files and pages it produced, plus links you add yourself. Kept on your device: agents cannot attach links, since that would need a server change.
+
+### Project instructions
+
+Instructions sent with the first message of every new thread you start, for all projects or one project. Set them in **Settings → Projects**. Kept on your device, so threads started by agents, schedules or another client do not get them.
+
+### One Labs section for the sidebar
+
+<p align="center">
+  <img src="./.github/readme/g3code-labs.png" width="640" alt="Settings, Labs: the Sidebar section with its live preview and the G3code switches" />
+</p>
+
+## Where your data lives
+
+| What                                  | Where                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------- |
+| Sessions, sign-ins, providers, agents | T3 Code (`~/.t3`), untouched                                                    |
+| Realms, folders, icons, colors, links | This device's browser storage (`localStorage`), never the server                |
+| Backups of T3 Code's database         | `~/.g3code/backups`, made by the launchers                                      |
+| The G3code desktop app                | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data |
+
+Realms, folders and the other settings above are not synced between devices yet.
+
+## How it is built
+
+- `main` is a stack of commits on top of `pingdotgg/t3code`, rebased regularly. One feature is one commit, so each can become its own upstream pull request.
+- Fork-only code sits in its own files. Upstream files only get small hooks, so rebases stay cheap.
+- Every push to `main` builds the installers and the web interface, then publishes a pre-release with the exact diff against upstream.
+
+The rules are in the [fork guide](./GSEMET_FORK.md). T3 Code's own documentation is in [docs](./docs/README.md), and the code is upstream's: see the [T3 Code README](https://github.com/pingdotgg/t3code#readme) for the product itself.
+
+## Keeping this README current
+
+This page describes what the fork adds. Every commit that adds, changes or removes a fork feature updates this README (and its screenshots) in the same change. The rule is in the [fork guide](./GSEMET_FORK.md).
 
 ## License
 
-The source code in this repository is licensed under the [MIT License](./LICENSE).
+The source code is licensed under the [MIT License](./LICENSE).
 
 ## Trademarks and forks
 
 The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
 
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+G3code is an **unofficial** project. It is not affiliated with or endorsed by T3 Tools, Inc., and it uses its own name and icons. See [TRADEMARK.md](./TRADEMARK.md) for the full policy.
