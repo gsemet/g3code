@@ -70,6 +70,13 @@ export function projectIconFromDraft(draft: ProjectIconDraft): ProjectIconOverri
   return isValidProjectMonogram(text) ? { kind: "monogram", text, color: draft.color } : null;
 }
 
+function isListedEmoji(emoji: string, leadingEmojis: typeof PROJECT_EMOJIS | undefined) {
+  return (
+    PROJECT_EMOJIS.some((option) => option.emoji === emoji) ||
+    (leadingEmojis?.some((option) => option.emoji === emoji) ?? false)
+  );
+}
+
 function PickerIcon({ name }: { name: string }) {
   const icon = lucideIconByName(name);
   return icon ? createElement(icon, { className: "size-4.5" }) : null;
@@ -221,7 +228,9 @@ function EmojiPane({
   onDraftChange,
   onPickedEmojiChange,
   onKeyDown,
+  leadingEmojis,
 }: {
+  readonly leadingEmojis: typeof PROJECT_EMOJIS | undefined;
   readonly draft: ProjectIconDraft;
   readonly pickedEmoji: string;
   readonly onDraftChange: (draft: ProjectIconDraft) => void;
@@ -231,13 +240,37 @@ function EmojiPane({
   const gt = useGT();
   const m = useMessages();
   const [customEmoji, setCustomEmoji] = useState(
-    PROJECT_EMOJIS.some((option) => option.emoji === draft.emoji) ? "" : draft.emoji,
+    isListedEmoji(draft.emoji, leadingEmojis) ? "" : draft.emoji,
   );
   return (
     <div className="space-y-3">
       <div className="h-56">
         <ScrollArea scrollFade>
           <div className="space-y-3 p-0.5">
+            {leadingEmojis ? (
+              <div className={GRID_CLASS_NAME}>
+                {leadingEmojis.map((option) => (
+                  <button
+                    key={option.emoji}
+                    type="button"
+                    aria-label={m(option.label)}
+                    aria-pressed={draft.emoji === option.emoji}
+                    className={cn(
+                      OPTION_CLASS_NAME,
+                      "text-xl",
+                      draft.emoji === option.emoji && SELECTED_OPTION_CLASS_NAME,
+                    )}
+                    onClick={() => {
+                      setCustomEmoji("");
+                      onPickedEmojiChange(option.emoji);
+                      onDraftChange({ ...draft, emoji: option.emoji });
+                    }}
+                  >
+                    {option.emoji}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {PROJECT_EMOJI_CATEGORIES.map((category) => (
               <section key={category.emojis[0]?.emoji} aria-label={m(category.label)}>
                 <PickerSectionLabel>{m(category.label)}</PickerSectionLabel>
@@ -304,7 +337,10 @@ export function ProjectIconPicker({
   onDraftChange,
   preview,
   onEnter,
+  leadingEmojis,
 }: {
+  /** Emoji listed first on the emoji tab. */
+  readonly leadingEmojis?: typeof PROJECT_EMOJIS | undefined;
   readonly draft: ProjectIconDraft;
   readonly savedIcon: string | null;
   readonly onDraftChange: (draft: ProjectIconDraft) => void;
@@ -316,7 +352,7 @@ export function ProjectIconPicker({
   // Emptying the custom emoji box falls back to the grid pick. It lives here, not in
   // EmojiPane, because the pane remounts on every tab switch.
   const [pickedEmoji, setPickedEmoji] = useState(() =>
-    PROJECT_EMOJIS.some((option) => option.emoji === draft.emoji) ? draft.emoji : "",
+    isListedEmoji(draft.emoji, leadingEmojis) ? draft.emoji : "",
   );
   const validMonogram = isValidProjectMonogram(
     draft.letters.normalize("NFKC").trim().toUpperCase(),
@@ -392,6 +428,7 @@ export function ProjectIconPicker({
         <LucideIconPane draft={draft} savedIcon={savedIcon} onDraftChange={onDraftChange} />
       ) : draft.mode === "emoji" ? (
         <EmojiPane
+          leadingEmojis={leadingEmojis}
           draft={draft}
           pickedEmoji={pickedEmoji}
           onDraftChange={onDraftChange}
@@ -437,7 +474,13 @@ export function ProjectIconPickerDialog({
   open,
   onOpenChange,
   onSelect,
+  title,
+  leadingEmojis,
 }: {
+  /** Replaces the dialog's title when the icon is not a project's. */
+  readonly title?: ReactNode | undefined;
+  /** Emoji listed first; the dialog then opens on the emoji tab for a new icon. */
+  readonly leadingEmojis?: typeof PROJECT_EMOJIS | undefined;
   readonly current: ProjectIconOverride | null;
   readonly projectName: string;
   readonly open: boolean;
@@ -453,6 +496,8 @@ export function ProjectIconPickerDialog({
           projectName={projectName}
           onClose={() => onOpenChange(false)}
           onSelect={onSelect}
+          title={title}
+          leadingEmojis={leadingEmojis}
         />
       </DialogPopup>
     </Dialog>
@@ -464,14 +509,23 @@ function ProjectIconPickerBody({
   projectName,
   onClose,
   onSelect,
+  title,
+  leadingEmojis,
 }: {
+  readonly title: ReactNode | undefined;
+  readonly leadingEmojis: typeof PROJECT_EMOJIS | undefined;
   readonly current: ProjectIconOverride | null;
   readonly projectName: string;
   readonly onClose: () => void;
   readonly onSelect: (icon: ProjectIconOverride) => void;
 }) {
   const gt = useGT();
-  const [draft, setDraft] = useState(() => initialProjectIconDraft(current, projectName));
+  const [draft, setDraft] = useState(() => {
+    const initial = initialProjectIconDraft(current, projectName);
+    return !current && leadingEmojis
+      ? { ...initial, mode: "emoji" as const, emoji: leadingEmojis[0]?.emoji ?? initial.emoji }
+      : initial;
+  });
   const icon = projectIconFromDraft(draft);
   const shown = icon ?? {
     kind: "monogram",
@@ -487,9 +541,7 @@ function ProjectIconPickerBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
-          <T>Choose project icon</T>
-        </DialogTitle>
+        <DialogTitle>{title ?? <T>Choose project icon</T>}</DialogTitle>
         <DialogDescription>
           <T>Choose an icon, emoji, or monogram.</T>
         </DialogDescription>
@@ -500,6 +552,7 @@ function ProjectIconPickerBody({
           savedIcon={current?.kind === "lucide" ? current.name : null}
           onDraftChange={setDraft}
           onEnter={save}
+          leadingEmojis={leadingEmojis}
           preview={
             <div className="flex items-center gap-3 rounded-xl border bg-muted/40 p-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border bg-background">

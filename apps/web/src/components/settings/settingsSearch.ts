@@ -576,6 +576,20 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta thread group tint colour background highlight sidebar")],
   },
   {
+    id: "pinned-thread-style",
+    title: msg("Customize pinned threads"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta pinned threads highlight icon emoji role sidebar")],
+  },
+  {
+    id: "pinned-thread-large-icon",
+    title: msg("Larger icon"),
+    to: "/settings/labs",
+    // Shown inside the pinned threads row only while it is on, so search lands on the parent.
+    targetId: "pinned-thread-style",
+    searchTerms: [msg("beta pinned threads large icon")],
+  },
+  {
     id: "conversation-resources",
     title: msg("Conversation resources"),
     to: "/settings/labs",
