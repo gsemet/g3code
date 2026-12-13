@@ -5,7 +5,7 @@ import {
   useSetThreadGroups,
 } from "../components/ThreadGroupDialog";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
@@ -33,6 +33,8 @@ import {
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
+import { openPinnedThreadIconDialog } from "../components/PinnedThreadIconDialog";
+import { pinnedThreadIconMenuState, setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -167,6 +169,7 @@ export function useThreadActionMenu(input: {
         ...(groups ? { grouped: !!thread.group, groups } : {}),
         branch: thread.branch ?? null,
         isPinned: thread.pinnedAt != null,
+        pinnedIcon: pinnedThreadIconMenuState(scopedThreadKey(threadRef), thread.pinnedAt != null),
         isSettled: supports.settlement && thread.settledOverride === "settled",
         autoSettleEnabled: thread.autoSettleDisabledAt == null,
         isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
@@ -303,6 +306,12 @@ export function useThreadActionMenu(input: {
           return;
         case "pin":
           await reportFailure(m(msg("Failed to pin thread")), () => pinThread(threadRef));
+          return;
+        case "change-pin-icon":
+          openPinnedThreadIconDialog(scopedThreadKey(threadRef), thread.title);
+          return;
+        case "reset-pin-icon":
+          setPinnedThreadIcon(scopedThreadKey(threadRef), null);
           return;
         case "unpin": {
           await reportFailure(m(msg("Failed to unpin thread")), () =>
