@@ -2,7 +2,7 @@ import type { ProjectIconColor } from "@t3tools/contracts";
 
 // Each folder color only names its hue. The surfaces mix it into the theme at several depths
 // (`bg-(--folder-tint)/10` and up), so it stays light under any theme.
-export const REALM_FOLDER_TINT_CLASS_NAMES: Record<ProjectIconColor, string> = {
+const FOLDER_TINT_VARIABLES: Record<ProjectIconColor, string> = {
   gray: "[--folder-tint:var(--color-gray-400)] dark:[--folder-tint:var(--color-gray-300)]",
   red: "[--folder-tint:var(--color-red-400)] dark:[--folder-tint:var(--color-red-300)]",
   orange: "[--folder-tint:var(--color-orange-400)] dark:[--folder-tint:var(--color-orange-300)]",
@@ -22,3 +22,11 @@ export const REALM_FOLDER_TINT_CLASS_NAMES: Record<ProjectIconColor, string> = {
   pink: "[--folder-tint:var(--color-pink-400)] dark:[--folder-tint:var(--color-pink-300)]",
   rose: "[--folder-tint:var(--color-rose-400)] dark:[--folder-tint:var(--color-rose-300)]",
 };
+
+// `realm-tinted` lets the rows inside tell they sit on a tint (`in-[.realm-tinted]:`).
+export const REALM_FOLDER_TINT_CLASS_NAMES = Object.fromEntries(
+  Object.entries(FOLDER_TINT_VARIABLES).map(([color, className]) => [
+    color,
+    `realm-tinted ${className}`,
+  ]),
+) as Record<ProjectIconColor, string>;
