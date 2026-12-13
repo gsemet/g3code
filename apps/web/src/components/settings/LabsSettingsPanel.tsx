@@ -19,6 +19,7 @@ import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-fi
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { useRealmDataStore } from "../../realmDataStore";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
+import { setThreadGroupColorsEnabled, useThreadGroupColorStore } from "../../threadGroupColorStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
@@ -48,6 +49,7 @@ export function LabsSettingsPanel() {
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
         <ThreadGroupsRow />
+        <ThreadGroupColorsRow />
         <PinnedThreadsRow />
         <ConversationResourcesRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
@@ -116,6 +118,26 @@ function ThreadGroupsRow() {
           disabled={virtualFoldersEnabled}
           onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
           aria-label={gt`Thread groups`}
+        />
+      }
+    />
+  );
+}
+
+function ThreadGroupColorsRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useThreadGroupColorStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("thread-group-colors")}
+      devicePreference
+      description={gt`Give each thread group its own pastel color, from the group's menu. Kept on this device.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setThreadGroupColorsEnabled(Boolean(checked))}
+          aria-label={gt`Colored thread groups`}
         />
       }
     />

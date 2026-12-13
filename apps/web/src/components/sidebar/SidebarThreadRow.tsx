@@ -163,6 +163,7 @@ import {
   pinnedThreadSurfaceClassName,
   usePinnedThreadStyle,
 } from "./pinnedThreadStyle";
+import { useThreadGroupTint } from "./threadGroupColor";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -937,6 +938,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
   const pinStyle = usePinnedThreadStyle(threadKey, props.isPinned);
+  const groupTint = useThreadGroupTint(thread.group?.id);
   // A highlighted pin reads at full strength.
   const shouldRecede =
     !pinStyle.highlight &&
@@ -1818,6 +1820,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
     const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
+    // A row dragged out of its group drops the group's color.
+    const tint = outline && props.dragInGroup !== false ? groupTint : undefined;
     return (
       <li
         data-thread-item={threadKey}
@@ -1832,8 +1836,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
           outline && "relative",
+          tint,
         )}
       >
+        {tint ? (
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-x-0 -top-px bottom-0 bg-(--group-tint)/10",
+              props.lastInGroup && "rounded-b-lg",
+            )}
+          />
+        ) : null}
         {outline && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
@@ -1841,8 +1855,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             aria-hidden
             className={cn(
               "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
-              "text-sidebar-foreground",
-              props.activeGroup ? "opacity-40" : "opacity-20",
+              tint
+                ? ["text-(--group-tint)", props.activeGroup ? "opacity-100" : "opacity-70"]
+                : ["text-sidebar-foreground", props.activeGroup ? "opacity-40" : "opacity-20"],
             )}
           >
             {props.lastInGroup ? null : (
@@ -1881,6 +1896,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "ps-3" : inFolder && "ps-9",
                 sideIcon !== null && "ps-13.5",
+                // Deeper steps of the group's color: hover, then the open thread.
+                tint && !isSelected && !pinStyle.highlight && "hover:bg-(--group-tint)/18",
+                tint && props.isActive && "bg-(--group-tint)/28 hover:bg-(--group-tint)/28",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
