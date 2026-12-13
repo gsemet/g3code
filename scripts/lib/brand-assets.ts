@@ -15,6 +15,16 @@ export const BRAND_ASSET_PATHS = {
   productionWebIcon192Png: "assets/prod/t3-black-web-icon-192x192.png",
   productionWebIcon512Png: "assets/prod/t3-black-web-icon-512x512.png",
 
+  g3codeMacIconPng: "assets/g3code/g3code-macos-1024.png",
+  g3codeLinuxIconPng: "assets/g3code/g3code-universal-1024.png",
+  g3codeWindowsIconIco: "assets/g3code/g3code-windows.ico",
+  g3codeWebFaviconIco: "assets/g3code/g3code-web-favicon.ico",
+  g3codeWebFavicon16Png: "assets/g3code/g3code-web-favicon-16x16.png",
+  g3codeWebFavicon32Png: "assets/g3code/g3code-web-favicon-32x32.png",
+  g3codeWebAppleTouchIconPng: "assets/g3code/g3code-web-apple-touch-180.png",
+  g3codeWebIcon192Png: "assets/g3code/g3code-web-icon-192x192.png",
+  g3codeWebIcon512Png: "assets/g3code/g3code-web-icon-512x512.png",
+
   nightlyIconComposerProject: "assets/nightly/app-icon.icon",
   nightlyIosIconPng: "assets/nightly/nightly-ios-1024.png",
   nightlyMacIconPng: "assets/nightly/nightly-macos-1024.png",
@@ -79,12 +89,12 @@ const WEB_ICON_SOURCE_PATHS_BY_BRAND = {
     icon512Png: BRAND_ASSET_PATHS.nightlyWebIcon512Png,
   },
   production: {
-    faviconIco: BRAND_ASSET_PATHS.productionWebFaviconIco,
-    favicon16Png: BRAND_ASSET_PATHS.productionWebFavicon16Png,
-    favicon32Png: BRAND_ASSET_PATHS.productionWebFavicon32Png,
-    appleTouchIconPng: BRAND_ASSET_PATHS.productionWebAppleTouchIconPng,
-    icon192Png: BRAND_ASSET_PATHS.productionWebIcon192Png,
-    icon512Png: BRAND_ASSET_PATHS.productionWebIcon512Png,
+    faviconIco: BRAND_ASSET_PATHS.g3codeWebFaviconIco,
+    favicon16Png: BRAND_ASSET_PATHS.g3codeWebFavicon16Png,
+    favicon32Png: BRAND_ASSET_PATHS.g3codeWebFavicon32Png,
+    appleTouchIconPng: BRAND_ASSET_PATHS.g3codeWebAppleTouchIconPng,
+    icon192Png: BRAND_ASSET_PATHS.g3codeWebIcon192Png,
+    icon512Png: BRAND_ASSET_PATHS.g3codeWebIcon512Png,
   },
 } as const satisfies Record<WebAssetBrand, Record<keyof typeof WEB_ICON_TARGET_FILENAMES, string>>;
 
