@@ -15,6 +15,7 @@ import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
+import { ThreadPromptSettings } from "./ThreadPromptSettings";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import {
   ALL_ENVIRONMENTS_VALUE,
@@ -86,6 +87,7 @@ export function ProjectsSettings() {
               </SettingsSection>
             ) : null}
             <ProjectActionsSettings />
+            <ThreadPromptSettings />
           </div>
         </SettingsPageContainer>
       )}

@@ -42,6 +42,7 @@ import {
   startFanoutThread,
 } from "./chatViewSend";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
+import { withThreadPrompt } from "../../threadPromptStore";
 
 interface MultipleModelSendInput {
   readonly environmentId: EnvironmentId;
@@ -184,10 +185,9 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                     messageId: newMessageId(),
                     role: "user",
                     attachments,
-                    ...withMessageContext({
-                      text: target.text,
-                      context,
-                    }),
+                    ...withMessageContext(
+                      withThreadPrompt(environmentId, project.id, { text: target.text, context }),
+                    ),
                   },
                   modelSelection: target.selection,
                   titleSeed: title,
