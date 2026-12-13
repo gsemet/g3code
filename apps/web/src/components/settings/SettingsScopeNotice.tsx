@@ -4,7 +4,16 @@ import { useGT } from "gt-react";
 import { ChevronRightIcon, LayersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import {
+  buildRealmHierarchyTree,
+  isUnassignedRealmId,
+  resolveActiveRealm,
+  type RealmHierarchyFolderNode,
+  type RealmHierarchyTree,
+} from "../../lib/realms";
 import { cn } from "../../lib/utils";
+import { useRealmDataStore } from "../../realmDataStore";
+import { useRealmUiStore } from "../../realmUiStore";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
 import { textDirection } from "../../textDirection";
@@ -25,6 +34,37 @@ import {
 } from "./settingsScopeAxis";
 import { useRenderedSettingsPathname } from "./useRenderedSettingsPathname";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+interface FolderSection {
+  key: string;
+  title: string | null;
+  groups: SidebarProjectSnapshot[];
+}
+
+function flattenFolderSections(
+  tree: RealmHierarchyTree<SidebarProjectSnapshot>,
+  rootTitle: string,
+): FolderSection[] {
+  const sections: FolderSection[] = [];
+  const visit = (folder: RealmHierarchyFolderNode<SidebarProjectSnapshot>, path: string[]) => {
+    const names = [...path, folder.name];
+    const groups = folder.projects
+      .filter((node) => !node.isOverrideSlice)
+      .map((node) => node.group);
+    if (groups.length > 0) sections.push({ key: folder.id, title: names.join(" / "), groups });
+    for (const child of folder.folders) visit(child, names);
+  };
+  for (const folder of tree.folders) visit(folder, []);
+  const rootGroups = tree.rootProjects.filter((node) => !node.isOverrideSlice).map((n) => n.group);
+  if (rootGroups.length > 0) {
+    sections.push({
+      key: "root",
+      title: sections.length > 0 ? rootTitle : null,
+      groups: rootGroups,
+    });
+  }
+  return sections;
+}
 
 interface ScopeChoice {
   label: string;
@@ -68,7 +108,29 @@ export function SettingsScopeNotice({
   const projectGroups = target === "project" ? projectScopeMenuGroups(groups, search) : [];
   const projectNameCounts =
     target === "project" ? countProjectDisplayNames(projectGroups) : undefined;
-  const renderChoices = (group: SidebarProjectSnapshot | null) => {
+  const realmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
+  const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
+  const realms = useRealmDataStore((data) => data.realms);
+  const realmDefaultFolders = useRealmDataStore((data) => data.realmDefaultFolders);
+  const activeRealmId = useRealmUiStore((store) => store.activeRealmId);
+  const folderSections =
+    target === "project" && virtualFoldersEnabled && projectGroups.length > 0
+      ? flattenFolderSections(
+          buildRealmHierarchyTree({
+            realm: realmsEnabled ? resolveActiveRealm(realms, activeRealmId) : null,
+            allRealms: realms,
+            unassignedOnly: realmsEnabled && isUnassignedRealmId(activeRealmId),
+            defaultFolders: realmDefaultFolders,
+            projectGroups,
+            openThreads: [],
+          }),
+          gt`Other projects`,
+        )
+      : null;
+  const renderChoices = (
+    group: SidebarProjectSnapshot | null,
+    listedProjects: ReadonlyArray<SidebarProjectSnapshot> = projectGroups,
+  ) => {
     const choices: ScopeChoice[] = group
       ? group.memberProjects.map((member) => {
           const environment = environments.find(
@@ -92,7 +154,7 @@ export function SettingsScopeNotice({
           };
         })
       : target === "project"
-        ? projectGroups.map((group) => ({
+        ? listedProjects.map((group) => ({
             label: group.displayName,
             secondary: [
               ...(group.archived ? [gt({ context: "project state" })`Archived`] : []),
@@ -178,15 +240,29 @@ export function SettingsScopeNotice({
         </p>
       ) : null}
       <div className="space-y-4">
-        {choiceGroups.map((group) =>
-          group?.displayName ? (
-            <SettingsSection key={group.projectKey} title={group.displayName}>
-              {renderChoices(group)}
-            </SettingsSection>
-          ) : (
-            <SettingsGroup key={group?.projectKey ?? target}>{renderChoices(group)}</SettingsGroup>
-          ),
-        )}
+        {folderSections
+          ? folderSections.map((section) =>
+              section.title ? (
+                <SettingsSection key={section.key} title={section.title}>
+                  {renderChoices(null, section.groups)}
+                </SettingsSection>
+              ) : (
+                <SettingsGroup key={section.key}>
+                  {renderChoices(null, section.groups)}
+                </SettingsGroup>
+              ),
+            )
+          : choiceGroups.map((group) =>
+              group?.displayName ? (
+                <SettingsSection key={group.projectKey} title={group.displayName}>
+                  {renderChoices(group)}
+                </SettingsSection>
+              ) : (
+                <SettingsGroup key={group?.projectKey ?? target}>
+                  {renderChoices(group)}
+                </SettingsGroup>
+              ),
+            )}
       </div>
     </div>
   );

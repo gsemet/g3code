@@ -25,8 +25,11 @@ import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import { useRealmDataStore } from "../../realmDataStore";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+import { RealmsLabsSection, SidebarLabsPreview } from "./RealmsLabsSection";
 import { ScopedSwitch } from "./ScopedSwitch";
 import {
   SettingResetButton,
@@ -114,14 +117,35 @@ function LabsWarning({ targetHash }: { readonly targetHash: string }) {
   );
 }
 
+function SidebarLabsPreviewRow() {
+  const settings = useScopedSettings();
+  const realmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
+  const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
+  const pinnedInFolders = useRealmDataStore((data) => data.pinnedInFolders);
+  return (
+    <SidebarLabsPreview
+      realmsEnabled={realmsEnabled}
+      virtualFoldersEnabled={virtualFoldersEnabled}
+      pinnedInFolders={pinnedInFolders}
+      boringSidebarEnabled={settings.boringSidebarEnabled}
+      boringSidebarMultilineRows={settings.boringSidebarMultilineRows}
+      threadGroupsEnabled={settings.threadGroupsEnabled}
+    />
+  );
+}
+
 function LabsSettings() {
   const gt = useGT();
   return (
     <SettingsPageContainer>
-      <SettingsSection id="beta" title={gt`Beta`}>
+      <SettingsSection id="sidebar" title={gt`Sidebar`}>
+        <SidebarLabsPreviewRow />
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
+        <RealmsLabsSection />
+      </SettingsSection>
+      <SettingsSection id="beta" title={gt`Beta`}>
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -140,22 +164,37 @@ function LabsSettings() {
 function BoringSidebarRow() {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
+  const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
   const updateSettings = useUpdateScopedSettings();
   const gt = useGT();
+  const control = (
+    <Switch
+      checked={settings.boringSidebarEnabled && !virtualFoldersEnabled}
+      disabled={virtualFoldersEnabled}
+      onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
+      aria-label={gt`Boring sidebar (group by project)`}
+    />
+  );
   return (
     <SettingsRow
       {...searchableSetting("boring-sidebar")}
       devicePreference
       description={gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
+      status={virtualFoldersEnabled ? gt`Off while Virtual Folders is on.` : undefined}
       control={
-        <Switch
-          checked={settings.boringSidebarEnabled}
-          onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
-          aria-label={gt`Boring sidebar (group by project)`}
-        />
+        virtualFoldersEnabled ? (
+          <SharedTooltipTrigger
+            render={<span className="inline-flex" />}
+            label={gt`Turn off Virtual project folders first.`}
+          >
+            {control}
+          </SharedTooltipTrigger>
+        ) : (
+          control
+        )
       }
     >
-      {settings.boringSidebarEnabled ? (
+      {settings.boringSidebarEnabled && !virtualFoldersEnabled ? (
         <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
           <BoringSidebarMultilineRow />
         </div>
@@ -167,21 +206,36 @@ function BoringSidebarRow() {
 function ThreadGroupsRow() {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
+  const virtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
   const updateSettings = useUpdateScopedSettings();
   const gt = useGT();
+  const control = (
+    <ScopedSwitch
+      settingKeys={["threadGroupsEnabled"]}
+      checked={settings.threadGroupsEnabled && !virtualFoldersEnabled}
+      disabled={virtualFoldersEnabled}
+      onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
+      aria-label={gt`Thread groups`}
+    />
+  );
   return (
     <SettingsRow
       serverScoped
       {...searchableSetting("thread-groups")}
       settingKeys={["threadGroupsEnabled"]}
       description={gt`In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.`}
+      status={virtualFoldersEnabled ? gt`Off while Virtual Folders is on.` : undefined}
       control={
-        <ScopedSwitch
-          settingKeys={["threadGroupsEnabled"]}
-          checked={settings.threadGroupsEnabled}
-          onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
-          aria-label={gt`Thread groups`}
-        />
+        virtualFoldersEnabled ? (
+          <SharedTooltipTrigger
+            render={<span className="inline-flex" />}
+            label={gt`Turn off Virtual project folders first.`}
+          >
+            {control}
+          </SharedTooltipTrigger>
+        ) : (
+          control
+        )
       }
     />
   );

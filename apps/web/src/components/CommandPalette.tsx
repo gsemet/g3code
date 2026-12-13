@@ -143,6 +143,9 @@ import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
+import { useRealmDataStore } from "../realmDataStore";
+import { useRealmUiStore } from "../realmUiStore";
+import { buildNewThreadRealmGroups } from "./commandPaletteRealmFolders";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { reportProjectFailure, useProjectPin } from "../hooks/useProjectGroupUpdate";
 import {
@@ -1167,6 +1170,11 @@ function OpenCommandPaletteDialog(props: {
   const projectThreadItems = openingOrderThreadItems.map(
     (item) => projectJumpItems.get(item.value) ?? item,
   );
+  const realmRealmsEnabled = useRealmDataStore((data) => data.realmsEnabled);
+  const realmVirtualFoldersEnabled = useRealmDataStore((data) => data.virtualFoldersEnabled);
+  const realmConfigs = useRealmDataStore((data) => data.realms);
+  const realmDefaultFolders = useRealmDataStore((data) => data.realmDefaultFolders);
+  const activeRealmId = useRealmUiStore((store) => store.activeRealmId);
 
   const {
     threadItems: allThreadItems,
@@ -2194,14 +2202,28 @@ function OpenCommandPaletteDialog(props: {
         : currentView?.groups[0]?.value === "environments"
           ? addProjectEnvironmentGroups
           : currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP
-            ? [
+            ? (buildNewThreadRealmGroups(
+                {
+                  virtualFoldersEnabled: realmVirtualFoldersEnabled,
+                  realmsEnabled: realmRealmsEnabled,
+                  realms: realmConfigs,
+                  defaultFolders: realmDefaultFolders,
+                  activeRealmId,
+                  groupValue: NEW_THREAD_IN_GROUP,
+                  projectThreadItems,
+                  projectGroupByTargetKey,
+                  addProjectAction,
+                  query: deferredQuery,
+                },
+                messages,
+              ) ?? [
                 {
                   value: NEW_THREAD_IN_GROUP,
                   label: gt`Projects`,
                   // Every project archived and no "No project" home leaves only adding one.
                   items: projectThreadItems.length > 0 ? projectThreadItems : [addProjectAction],
                 },
-              ]
+              ])
             : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem
               ? portForwardItem.groups
               : currentView?.groups[0]?.value === "themes"
