@@ -118,14 +118,14 @@ Instructions sent with the first message of every new thread you start, for all 
 
 ## Where your data lives
 
-| What                                  | Where                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| Sessions, sign-ins, providers, agents | T3 Code (`~/.t3`), untouched                                                    |
-| Realms, folders, icons, colors, links | This device's browser storage (`localStorage`), never the server                |
-| Backups of T3 Code's database         | `~/.g3code/backups`, made by the launchers                                      |
-| The G3code desktop app                | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data |
+| What                                  | Where                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Sessions, sign-ins, providers, agents | T3 Code (`~/.t3`), untouched                                                      |
+| Realms, folders, icons, colors, links | `~/.g3code/data.json`, kept by the G3code data server, with a copy in the browser |
+| Backups of T3 Code's database         | `~/.g3code/backups`, made by the launchers                                        |
+| The G3code desktop app                | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data   |
 
-Realms, folders and the other settings above are not synced between devices yet.
+The data server is a small Node script (`g3code-server.mjs`) that the launchers start for you. It listens on `127.0.0.1:37373` only and answers only the G3code interface. Without it the interface keeps working from the browser's copy and sends the changes when the server is back. To use the same folders on two machines, put `~/.g3code/data.json` in a synced folder; the last machine to write wins, with no merge.
 
 ## How it is built
 
