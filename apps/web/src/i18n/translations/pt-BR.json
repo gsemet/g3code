@@ -8416,7 +8416,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8425,7 +8429,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -13633,7 +13641,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -15285,7 +15303,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15318,10 +15343,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -16010,7 +16049,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -21431,7 +21479,6 @@
   "5d79960ab601b701": "Escolher atalho",
   "2fbd421139ce3c29": "Voltar",
   "c4828c33d09ed09c": "Avançar",
-  "18600b36873c0a35": "Início do T3 Code",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23592,5 +23639,183 @@
         "stopped": "Parou de pesquisar ferramentas do T3"
       }
     ]
-  ]
+  ],
+  "8f929ee92cefdd6f": "Virtual Folders",
+  "1aa8bc52c11eca4c": "1 folder",
+  "318f5d8cd973a820": [["count"], " folders"],
+  "8aba1d6ddb804f45": "1 project",
+  "c1231b32f9415bee": [["count"], " projects"],
+  "20e0f975bb4a23a9": [["realm"], " · Virtual Folders"],
+  "8c8f99b8c1793982": "Projects without Realms",
+  "04bd2b8eb49390e2": "Developer",
+  "27e05dee1e2dfe02": "Manager",
+  "0c1b13df37118315": "Scientist",
+  "4d24372133b6b272": "Designer",
+  "4c33a8d9d3b9fafd": "Detective",
+  "d3d1290e00917e10": "Teacher",
+  "97219743b16c3705": "Student",
+  "9a0aa6ea7c5190bd": "Judge",
+  "626320ebc7330161": "Doctor",
+  "2b2425e144eb8f7b": "Mechanic",
+  "a2434a8f3dc5a6f2": "Builder",
+  "e56c9a285d62802a": "Factory worker",
+  "9f785ff5a280eee4": "Cook",
+  "62dfba12aed70f74": "Farmer",
+  "b0437dc2c9754781": "Pilot",
+  "2d364595be700d73": "Astronaut",
+  "f3f03bb8643fc8ac": "Firefighter",
+  "73315d02517526d5": "Police officer",
+  "851a1d249dc28019": "Guard",
+  "994bf2279ec9db73": "Butler",
+  "eb84ea907e98a908": "Singer",
+  "bc982055987326e3": "Juggler",
+  "095480387c116729": "Wizard",
+  "f0230fffe6983147": "Superhero",
+  "567a78c0fdc0cadc": "Ninja",
+  "0695cc596867299d": "Monarch",
+  "0f963725ef08194d": "Person",
+  "fb48321df8adfea2": "Team",
+  "63d261a478a308cb": "Choose thread icon",
+  "1f794ecb25f6a18f": "Change icon…",
+  "a3b00be42bb997cd": "Reset icon",
+  "ac3f7d895421157f": "Show in Folders",
+  "2a8613f32c2a7bd5": "Move to realm",
+  "2fee5f234c9e2750": "Move to folder",
+  "a471e52012f00986": "Project instructions",
+  "7d98c7790799b5b3": "This resource is unavailable.",
+  "da0c5dae0e698206": "Enter a web address.",
+  "b4ad44e0fd81b5b8": "Remove link",
+  "4e8b022ae39996c4": "Conversation resources",
+  "7c64844980a41356": "Nothing is attached to this conversation yet.",
+  "0ea2f9b654cd53a0": "Link to attach",
+  "6b9a9acebe42c1e4": "Attach",
+  "6258ea08f3562fb7": "Off while Virtual Folders is on.",
+  "8ec2d7086898e9cd": "Turn off Virtual project folders first.",
+  "6b68e26fb117388c": "Highlight pinned threads in the sidebar and give each one its own icon, from the thread's right-click menu. Kept on this device.",
+  "855f5b5cd91f2252": "Customize pinned threads",
+  "2c99361520f3901b": "Show a pinned thread's icon larger, on rows two lines tall or more.",
+  "5e45fa929a27dcf0": "Larger icon",
+  "d2c786d4e6d3b4b6": "Send your own instructions with the first message of new threads. Write them on the Projects page.",
+  "f8ade1b4c28930f7": "Show everything attached to a conversation, links included, in a bubble above it.",
+  "edb1382f1cac6184": "Boring sidebar",
+  "eb14a482a44b2399": "Standard sidebar",
+  "21ab62a97d9841df": ["Realms + ", ["layout"]],
+  "e54364749e7cd758": "Sidebar layout preview",
+  "d7fd5405856262ab": "Inbox",
+  "f2aaa02b3a52ed65": "Turn off Boring sidebar and Thread groups first.",
+  "870c9828365826dd": "Turn off Boring sidebar first.",
+  "cf50fa8656d849e4": "Turn off Thread groups first.",
+  "05c61d72925e3ef7": "Off while Boring sidebar and Thread groups are on.",
+  "e770aabb9bf9d8cb": "Off while Boring sidebar is on.",
+  "4545794a704760bb": "Off while Thread groups is on.",
+  "692492ea24b9f558": "Virtual project folders",
+  "94906cf7eb0e7aef": "Organize projects into isolated workspaces (Realms) that silence notifications from other Realms and restore your last thread when switching.",
+  "0dd9236183d90c9e": "Realms",
+  "4875fc2f251d2365": "Organize projects and active threads in nested Virtual Folders above the standard Inbox, Working, Snoozed, and Settled view. Exclusive with Boring sidebar and Thread groups.",
+  "b75158758b793f21": "Show pinned threads at the top of their project in Virtual Folders, instead of in a Pinned section above them.",
+  "f70ea8d39a364dbe": "Pinned threads in their folders",
+  "335b93594495f995": "Fix auth refresh",
+  "5814fa3b6cf90c6c": "Search threads…",
+  "937eadd6f3498cc1": "Realm:",
+  "2713e2918ae87fcc": "Work",
+  "9c9a6ea7c8960867": "Core",
+  "af04273938eab30c": "Migrate OAuth tokens",
+  "ff1728d6a7065373": "Working",
+  "946196e49bad6204": "Settled",
+  "cce77fd690a025ad": "Polish mobile layout",
+  "5cd1f8ce80a2244d": "Release v2",
+  "7bdbefaa637e9379": "Fix CI cache",
+  "008e84e3aee17469": "Switch isolated Realms at the top, browse nested Virtual Folders in the middle, and triage live thread status in the docked Inbox pane.",
+  "05080b5431ee51fb": "Group all projects into nested Virtual Folders with custom icons, colors, recursive status counts, drag & drop, and resizable panes.",
+  "c86997583ef0413b": "Group active threads into collapsible project folders, with Pinned threads on top and Snoozed and Settled shelves below.",
+  "0195a835d51951d9": "Keep related threads clustered under collapsible Thread groups across projects and machines.",
+  "9683e74c9cbbe6a3": "Filter the standard sidebar by Realm, silence background Realms, and jump back to each Realm's last active thread automatically.",
+  "7a0a08189cbceea5": "Default T3 Code sidebar showing Pinned, Active, and Settled threads across all projects. Toggle any option below to preview its layout.",
+  "8189db9d32929d98": "Notifications from inactive Realms are silenced.",
+  "a4561ea0ac3eaef4": "Drag projects, threads, or folders to reorganize, or right-click to customize icons and colors.",
+  "11239220a3aab9f8": "Pastel tints highlight colored folders and thread groups.",
+  "89e97f6ce9412b22": "Outros projetos",
+  "12fbb381b056b110": "beta pinned threads highlight icon emoji role sidebar",
+  "620a2a68d1379a16": "beta pinned threads large icon",
+  "6d96b34103698b04": "beta prompt instructions first message new threads language",
+  "e7ba67a775f78f1f": "beta attachments links files pages bubble",
+  "aec56319757edd26": "beta realms workspaces project isolation silence notifications switcher",
+  "ce2521efc340f8fd": "beta virtual folders nested hierarchy docked activity resizable panes icons colors",
+  "49f372e5f730e479": "beta pinned threads on top virtual folders project order",
+  "e7b35e5e8f9292f5": "Instructions for every project",
+  "349f449907d99855": "First message of new threads",
+  "dc30e6c70a38a564": "Sent to the agent after the instructions for every project. Kept on this device, never in the repository.",
+  "e50ad85521fb98ec": "Sent to the agent with the first message of each thread you start here, such as the language to use. Kept on this device, never in the repository.",
+  "5d33941ae51be2bb": "Answer me in French. Write code and documents in English.",
+  "a9106c6d3bb84d74": "G3code home",
+  "6ae02e8c836ce4b0": "e.g. Work, Open Source, Home",
+  "c4d43c4822768402": "Root (no parent)",
+  "c328c9c57221425c": "e.g. Core Backend, Release v2.4",
+  "764401b752ff9b17": "Default color",
+  "23fb2c4d38c786a3": "Edit realm",
+  "e9918df394def730": "New realm",
+  "b470758dc0c8db7b": "Choose the projects that belong to this realm. Other realms stay silent while it is active.",
+  "3a16e63273d7d383": "Projects",
+  "8ed8255597c7c6d9": "No projects available yet.",
+  "a20686d62694e66b": "Projects without a realm",
+  "b5a859f02a2c43e8": "All projects are assigned to a realm.",
+  "6a27106e0ac2126e": "Projects in a realm",
+  "aba29e77e52bca46": "Delete",
+  "f88d80f0df3f46bd": "Create realm",
+  "86882dfe98bd99eb": "Edit folder",
+  "ddff367332443609": "New virtual folder",
+  "c113620301c2d64f": "Virtual folders organize your projects without touching files on disk.",
+  "36b5b57c2ddb3857": "Folder name",
+  "f146ea5d2b76de99": "Parent folder",
+  "428548768d9be734": "Root (no parent)",
+  "97adda4c2a748675": "Loading",
+  "ea3839a702e8265e": "Create folder",
+  "4f0cc0b101702b1c": [["count"], " need input"],
+  "13540218591f694b": [["count"], " unread"],
+  "3dddf57cdb0dbce3": [["count"], " unread / ready"],
+  "42f6694da6d025b2": [
+    ["total"],
+    " projects · ",
+    ["active"],
+    " active · ",
+    ["threads"],
+    " open threads"
+  ],
+  "99505acafc201a73": ["Other realms: ", ["count"], " active"],
+  "abed9eb188539046": ["New subfolder in ", ["folder"]],
+  "0be756901e16bab1": "Virtual Folders",
+  "b746ff89419e03ef": "New folder",
+  "4bc02a34a07d5bb1": "Show in Virtual Folders",
+  "08608a2c7f08edc8": "Inbox",
+  "85db7bff762f97b1": "Show Inbox activity and notifications from all realms",
+  "2498d49b75491ff8": "Go to the first blocked thread",
+  "b8d7ef58d403ef48": "New subfolder",
+  "7214176a5e29030f": "Edit folder",
+  "e09ff1d4620e040e": "Move to root",
+  "84fcf963ae9e83d0": "Delete folder",
+  "bce115df48fd148f": "Remove from this realm",
+  "1f72c5ea617df729": "Root (no folder)",
+  "38a65ba3a974a3df": "Add virtual folder…",
+  "28503d8fffd428b9": "Resize Pinned section",
+  "fff0ec256569af3a": "Resize Activity section",
+  "5dc28f29f1023838": "Folder limit reached",
+  "ee7d9d342ec7fdb4": "Delete a folder before adding another.",
+  "49c68c87d17ad20a": "Projects without Realms",
+  "9eda62107551fc6d": "All projects",
+  "363ff89ad763ba4b": "No projects in this realm yet.",
+  "72b81b76a3e063c0": "No projects yet.",
+  "1a3ffadb35b24572": "Drop here to move to root",
+  "8d362b7072eae4ed": "All realms",
+  "91a1fb9f12d2524e": "Top",
+  "dec51f78b45adbb6": "No active threads right now.",
+  "ae4ea6adee0a9045": "Project default",
+  "b1910695a51500e3": "No realm",
+  "731a648ec30bfb56": "Change icon and color…",
+  "c53c89de670cd82a": "Add new realm…",
+  "6d578344206f88ad": "Needs input",
+  "05898f3af596d5b5": "Done",
+  "97d8394828307722": "Realm limit reached",
+  "4e9ce0777a3a771e": "Delete a realm before adding another.",
+  "b3b87fb870e58948": "Unpin",
+  "347d2c7a8a8bd3ec": "Pin (reopens after a restart)"
 }
