@@ -106,6 +106,10 @@ Pinned threads can be highlighted, and each gets its own icon (people and role e
 
 A bubble above a conversation lists the files and pages it produced, plus links you add yourself. Kept on your device: agents cannot attach links, since that would need a server change.
 
+### Pinned browser tabs
+
+Right-click a tab of T3 Code's integrated browser and choose **Pin**. After a restart the tab opens again in the same thread, at the same position, on the page you left, with the same browser profile so logins stay. Closing the tab unpins it. Scroll position is not restored.
+
 ### Project instructions
 
 Instructions sent with the first message of every new thread you start, for all projects or one project. Set them in **Settings → Projects**. Kept on your device, so threads started by agents, schedules or another client do not get them.
@@ -118,11 +122,11 @@ Instructions sent with the first message of every new thread you start, for all 
 
 ## Where your data lives
 
-| What                                  | Where                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| Sessions, sign-ins, providers, agents | T3 Code (`~/.t3`), untouched                                                    |
-| Realms, folders, icons, colors, links | This device's browser storage (`localStorage`), never the server                |
-| The G3code desktop app                | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data |
+| What                                                       | Where                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Sessions, sign-ins, providers, agents                      | T3 Code (`~/.t3`), untouched                                                    |
+| Realms, folders, icons, colors, links, pinned browser tabs | This device's browser storage (`localStorage`), never the server                |
+| The G3code desktop app                                     | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data |
 
 Realms, folders and the other settings above are not synced between devices yet.
 

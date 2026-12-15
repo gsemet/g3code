@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
+import { isBrowserTabPinned, usePinnedBrowserStore } from "../pinnedBrowserStore";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
   preloadPullRequestDetailPanel,
@@ -55,6 +56,7 @@ import {
   Volume2Icon,
   VolumeOffIcon,
   WorkflowIcon,
+  PinIcon,
 } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -170,6 +172,7 @@ export interface RightPanelTabsProps {
   onMoveSurfaces?: (surfaceIds: readonly string[], targetId: string) => void;
   onCopyFilePath: (relativePath: string) => void;
   onDuplicateBrowser?: (surface: RightPanelSurface) => void;
+  onTogglePinBrowser?: (surface: RightPanelSurface, pinned: boolean) => void;
   onAddBrowser: () => void;
   /** Keep separate from the DOM click handler so a MouseEvent cannot become a profile id. */
   onAddBrowserInProfile: (profileId: string) => void;
@@ -259,6 +262,7 @@ type TabContextMenuAction =
   | "rename"
   | "copy-path"
   | "duplicate"
+  | "toggle-pin"
   | "toggle-mute"
   | "close"
   | "close-selected"
@@ -1121,6 +1125,12 @@ function RightPanelTab(
   const sideChatTitle = useAtomValue(sideChatShellAtom, selectSideChatTabTitle);
   const title = sideChatTitle ?? props.title;
   const sideChatState = useAtomValue(sideChatShellAtom, sideChatTabState);
+  const pinnedBrowser = usePinnedBrowserStore(
+    (state) =>
+      surface.kind === "preview" &&
+      surface.resourceId !== null &&
+      isBrowserTabPinned(state, surface.resourceId),
+  );
   const subagentsTabState =
     surface.kind !== "subagents" ||
     props.subagentsStatus === null ||
@@ -1151,6 +1161,7 @@ function RightPanelTab(
           />
         ) : null}
       </PanelTabCloseButton>
+      {pinnedBrowser ? <PinIcon aria-hidden className="size-3 shrink-0 opacity-70" /> : null}
       {audio === "none" || !audioRuntimeTabId ? null : (
         <SharedTooltipTrigger
           render={
@@ -1534,11 +1545,20 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     const menuPreviewTabId = previewTabIdOf(surface, props.previewSessions);
     const menuOverlay = menuPreviewTabId ? (props.desktopByTabId[menuPreviewTabId] ?? null) : null;
     const menuMuted = menuOverlay?.audioMuted ?? false;
+    const menuPinned =
+      menuPreviewTabId !== null &&
+      menuPreviewTabId !== undefined &&
+      isBrowserTabPinned(usePinnedBrowserStore.getState(), menuPreviewTabId);
     if (surface.kind === "preview") {
       items.push({
         id: "duplicate",
         label: gt`Duplicate`,
         disabled: !props.browserAvailable || !menuPreviewTabId || !props.onDuplicateBrowser,
+      });
+      items.push({
+        id: "toggle-pin",
+        label: menuPinned ? gt`Unpin` : gt`Pin (reopens after a restart)`,
+        disabled: !menuPreviewTabId || !props.onTogglePinBrowser,
       });
       items.push({
         id: "toggle-mute",
@@ -1598,6 +1618,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         break;
       case "duplicate":
         props.onDuplicateBrowser?.(surface);
+        break;
+      case "toggle-pin":
+        props.onTogglePinBrowser?.(surface, menuPinned);
         break;
       case "toggle-mute": {
         const runtimeTabId =
