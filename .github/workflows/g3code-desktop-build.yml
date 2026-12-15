@@ -105,7 +105,9 @@ jobs:
 
       - name: Package the web interface for T3 Code's custom frontend
         shell: bash
-        run: cd apps/server/dist/client && zip -qr "$GITHUB_WORKSPACE/g3code-web.zip" . -x '*.map'
+        run: |
+          cp g3code-server/g3code-server.mjs apps/server/dist/client/g3code-server.mjs
+          cd apps/server/dist/client && zip -qr "$GITHUB_WORKSPACE/g3code-web.zip" . -x '*.map'
 
       - name: Upload the web interface
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

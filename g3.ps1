@@ -82,6 +82,23 @@ try {
   $app = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Directory -ErrorAction SilentlyContinue |
     ForEach-Object { Get-ChildItem $_.FullName -Filter "T3 Code*.exe" -ErrorAction SilentlyContinue } |
     Where-Object { $_.Name -notlike "Uninstall*" } | Select-Object -First 1
+  # The data server keeps G3code's folders, colors and icons in ~/.g3code/data.json.
+  $serverJs = Join-Path $frontend "g3code-server.mjs"
+  $serverUp = $false
+  try { $serverUp = (Invoke-RestMethod "http://127.0.0.1:37373/health" -TimeoutSec 2).name -eq "g3code-server" } catch {}
+  if (-not $serverUp -and (Test-Path $serverJs)) {
+    $env:G3CODE_HOME = $g3Home
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if ($node) {
+      Start-Process $node.Source -ArgumentList "`"$serverJs`"" -WindowStyle Hidden
+    } elseif ($app) {
+      $env:ELECTRON_RUN_AS_NODE = "1"
+      Start-Process $app.FullName -ArgumentList "`"$serverJs`"" -WindowStyle Hidden
+      Remove-Item Env:ELECTRON_RUN_AS_NODE
+    } else {
+      Write-Warning "g3: no Node found to run the G3code data server, data stays in the browser"
+    }
+  }
   if ($app) {
     Start-Process $app.FullName
   } else {

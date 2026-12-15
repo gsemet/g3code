@@ -55,6 +55,22 @@ if ! grep -qF "$frontend" "$t3_data/desktop-settings.json" 2>/dev/null; then
   fi
 fi
 
+# The data server keeps G3code's folders, colors and icons in ~/.g3code/data.json.
+server_js="$frontend/g3code-server.mjs"
+if [ -f "$server_js" ] && ! curl -fs --max-time 2 http://127.0.0.1:37373/health >/dev/null 2>&1; then
+  if command -v node >/dev/null; then
+    G3CODE_HOME="$home" nohup node "$server_js" >"$home/server.log" 2>&1 &
+  else
+    t3_app="$(ls -d /Applications/"T3 Code"*.app "$HOME/Applications/T3 Code"*.app 2>/dev/null | head -n 1 || true)"
+    t3_bin="$(ls "$t3_app"/Contents/MacOS/* 2>/dev/null | head -n 1 || true)"
+    if [ -n "$t3_bin" ]; then
+      ELECTRON_RUN_AS_NODE=1 G3CODE_HOME="$home" nohup "$t3_bin" "$server_js" >"$home/server.log" 2>&1 &
+    else
+      echo "g3: no Node found to run the G3code data server, data stays in the browser" >&2
+    fi
+  fi
+fi
+
 if [ "$(uname -s)" = "Darwin" ]; then
   app="$(ls -d /Applications/"T3 Code"*.app "$HOME/Applications/T3 Code"*.app 2>/dev/null | head -n 1 || true)"
   if [ -n "$app" ]; then
