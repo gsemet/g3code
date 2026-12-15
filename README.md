@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="./.github/readme/g3code-virtual-folders.png" width="320" alt="The G3code sidebar: a realm switcher, a Pinned section and colored Virtual Folders holding projects and threads" />
+  <img src="./.github/readme/g3code-overview.png" width="640" alt="The G3code sidebar, numbered: 1 realm switcher, 2 compact Virtual Folders, 3 highlighted pinned threads, 4 custom colors and icons, 5 the Inbox with large pinned cards, 6 the toolbar below" />
 </p>
 
 > **G3code is an unofficial personal fork of [T3 Code](https://github.com/pingdotgg/t3code).** It is not affiliated with or endorsed by T3 Tools, Inc. See [Trademarks and forks](#trademarks-and-forks).
@@ -76,6 +76,18 @@ Every item below is off by default and lives in **Settings → Labs → Sidebar*
 
 Isolated workspaces for your projects, such as _Work_, _Open source_ and _Home_. The switcher is one line at the top of the sidebar: `Realm: Work`. Each entry shows its project count and a dot when something in it is active. Pick **Projects without Realms** or **All projects** to widen the view.
 
+<p align="center">
+  <img src="./.github/readme/g3code-realms.png" width="320" alt="The realm switcher open, with each realm's project count and activity dot" />
+</p>
+
+<p align="center">
+  <img src="./.github/readme/g3code-realm-sorted.png" width="720" alt="The sidebar in the Work, Personal and Association realms, each with only its own projects" />
+</p>
+
+<p align="center">
+  <img src="./.github/readme/g3code-realm-add.png" width="720" alt="Adding a realm and choosing its projects, or moving a project with Move to realm" />
+</p>
+
 - Notifications from other realms stay quiet while you work in one. Tick **All realms** on the Inbox line to hear them all, and G3code switches realm for you when you open one of their threads.
 - Move any thread, including chats that belong to no project, to a realm from its right-click menu (**Move to realm**).
 
@@ -89,6 +101,18 @@ Nested folders for your projects, with their own icon and color. They never touc
 - The same tree appears in the **New thread** palette and in **Settings → Projects**.
 - Turn on **Group color background** (Settings → Labs) and virtual folders, and projects with a colored icon, get a soft tint. Right-click a project, then **Change icon and color…**, to pick one.
 
+<p align="center">
+  <img src="./.github/readme/g3code-virtual-folders.png" width="320" alt="Colored Virtual Folders holding projects and threads" />
+</p>
+
+<p align="center">
+  <img src="./.github/readme/g3code-project-menu.png" width="360" alt="The project menu: Move to folder, Move to realm with Add new realm, Change icon and color" />
+</p>
+
+<p align="center">
+  <img src="./.github/readme/g3code-projects-settings.png" width="640" alt="Settings, Projects: the same folders group the project list" />
+</p>
+
 ### Inbox and shelves
 
 The Inbox is where things that wait on you appear: blocked threads (approvals, questions) and threads that finished while you were away. **Top** jumps to the first blocked one. Below it, **Working**, **Snoozed** and **Settled** sit at the foot of the sidebar, as in T3 Code. Opening a thread selects it in the folders and in the Inbox, and scrolls both to it.
@@ -101,9 +125,17 @@ The Inbox is where things that wait on you appear: blocked threads (approvals, q
 
 Pinned threads can be highlighted, and each gets its own icon (people and role emojis first), chosen from the thread's right-click menu.
 
+<p align="center">
+  <img src="./.github/readme/g3code-thread-menu.png" width="360" alt="A pinned thread's right-click menu with Change icon and Reset icon" />
+</p>
+
 ### Conversation resources
 
-A bubble above a conversation lists the files and pages it produced, plus links you add yourself. Kept on your device: agents cannot attach links, since that would need a server change.
+A paperclip above the message box, on the right, opens a bubble that lists the files and pages it produced, plus links you add yourself. Turn it on in **Settings → Labs → Beta → Conversation resources**. It is not the paperclip of the message box, which sends files to the agent. Kept on your device: agents cannot attach links, since that would need a server change.
+
+<p align="center">
+  <img src="./.github/readme/g3code-resources.png" width="560" alt="The resources bubble above a conversation, with links added by hand" />
+</p>
 
 ### Pinned browser tabs
 
@@ -112,6 +144,14 @@ Right-click a tab of T3 Code's integrated browser and choose **Pin**. After a re
 ### Project instructions
 
 Instructions sent with the first message of every new thread you start, for all projects or one project. Set them in **Settings → Projects**. Kept on your device, so threads started by agents, schedules or another client do not get them.
+
+<p align="center">
+  <img src="./.github/readme/g3code-project-instructions.png" width="640" alt="Settings, Projects: the Instructions for every project box" />
+</p>
+
+<p align="center">
+  <img src="./.github/readme/g3code-project-instructions-per-project.png" width="640" alt="A project's own page in Settings, Projects, with its Project instructions box" />
+</p>
 
 ### One Labs section for the sidebar
 
