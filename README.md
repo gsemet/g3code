@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="./.github/readme/g3code-virtual-folders.png" width="320" alt="The G3code sidebar: a realm switcher, a Pinned section and colored Virtual Folders holding projects and threads" />
+  <img src="./.github/readme/g3code-overview-annotated.png" width="360" alt="The G3code sidebar, numbered: 1 realm switcher, 2 compact Virtual Folders, 3 highlighted pinned threads, 4 custom colors and icons, 5 the Inbox with large pinned cards, 6 the toolbar below" />
 </p>
 
 > **G3code is an unofficial personal fork of [T3 Code](https://github.com/pingdotgg/t3code).** It is not affiliated with or endorsed by T3 Tools, Inc. See [Trademarks and forks](#trademarks-and-forks).
@@ -112,6 +112,10 @@ Right-click a tab of T3 Code's integrated browser and choose **Pin**. After a re
 ### Project instructions
 
 Instructions sent with the first message of every new thread you start, for all projects or one project. Set them in **Settings → Projects**. Kept on your device, so threads started by agents, schedules or another client do not get them.
+
+<p align="center">
+  <img src="./.github/readme/g3code-project-instructions.png" width="640" alt="Settings, Projects: the Instructions for every project box" />
+</p>
 
 ### One Labs section for the sidebar
 
