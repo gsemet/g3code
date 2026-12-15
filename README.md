@@ -106,6 +106,10 @@ Pinned threads can be highlighted, and each gets its own icon (people and role e
 
 A bubble above a conversation lists the files and pages it produced, plus links you add yourself. Kept on your device: agents cannot attach links, since that would need a server change.
 
+### Pinned browser tabs
+
+Right-click a tab of T3 Code's integrated browser and choose **Pin**. After a restart the tab opens again in the same thread, at the same position, on the page you left, with the same browser profile so logins stay. Closing the tab unpins it. Scroll position is not restored.
+
 ### Project instructions
 
 Instructions sent with the first message of every new thread you start, for all projects or one project. Set them in **Settings → Projects**. Kept on your device, so threads started by agents, schedules or another client do not get them.
@@ -118,12 +122,12 @@ Instructions sent with the first message of every new thread you start, for all 
 
 ## Where your data lives
 
-| What                                  | Where                                                                             |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| Sessions, sign-ins, providers, agents | T3 Code (`~/.t3`), untouched                                                      |
-| Realms, folders, icons, colors, links | `~/.g3code/data.json`, kept by the G3code data server, with a copy in the browser |
-| Backups of T3 Code's database         | `~/.g3code/backups`, made by the launchers                                        |
-| The G3code desktop app                | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data   |
+| What                                                       | Where                                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Sessions, sign-ins, providers, agents                      | T3 Code (`~/.t3`), untouched                                                      |
+| Realms, folders, icons, colors, links, pinned browser tabs | `~/.g3code/data.json`, kept by the G3code data server, with a copy in the browser |
+| Backups of T3 Code's database                              | `~/.g3code/backups`, made by the launchers                                        |
+| The G3code desktop app                                     | `~/.g3code` and its own Electron profile, so it never mixes with T3 Code's data   |
 
 The data server is a small Node script (`g3code-server.mjs`) that the launchers start for you. It listens on `127.0.0.1:37373` only and answers only the G3code interface. Without it the interface keeps working from the browser's copy and sends the changes when the server is back. To use the same folders on two machines, put `~/.g3code/data.json` in a synced folder; the last machine to write wins, with no merge.
 

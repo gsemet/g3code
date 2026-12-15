@@ -8,6 +8,7 @@ const SYNCED_KEYS: ReadonlySet<string> = new Set([
   "t3code:pinned-thread-style:v1",
   "t3code:thread-links:v1",
   "t3code:thread-prompt:v1",
+  "t3code:pinned-browsers:v1",
 ]);
 // Keys changed here and not yet saved on the server. They win over the server's copy.
 const DIRTY_KEY = "t3code:g3-sync-dirty:v1";
