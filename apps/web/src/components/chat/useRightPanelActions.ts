@@ -38,6 +38,7 @@ import { requestWorkspaceContentFocus, requestWorkspaceFocus } from "../../lib/w
 import { setActivePreviewTab } from "../../previewStateStore";
 import { isBrowserSettingsReadError } from "../../browser/openFileInPreview";
 import { addBrowserSurface } from "../preview/addBrowserSurface";
+import { usePinnedBrowsers } from "./usePinnedBrowsers";
 import { focusActivePanelTerminal, focusTerminal } from "../../lib/terminalFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { subscribePreviewAction } from "../preview/previewActionBus";
@@ -127,6 +128,19 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   // The window that shows this chat, whose panel and focus these actions move.
   const view = useOwnerWindow();
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
+  const setBrowserPinned = usePinnedBrowsers({
+    threadRef: activeThreadRef,
+    previewState: activePreviewState,
+    openPreview,
+    canOperatePreview,
+  });
+  const togglePinBrowserSurface = useStableCallback(
+    (surface: RightPanelSurface, pinned: boolean) => {
+      if (surface.kind !== "preview" || !surface.resourceId) return;
+      const snapshot = activePreviewState.sessions[surface.resourceId];
+      if (snapshot) setBrowserPinned(snapshot, pinned);
+    },
+  );
   const onToggleDiff = () => {
     if (!activeThreadRef) return false;
     const { byThreadKey, open, close } = useRightPanelStore.getState();
@@ -393,6 +407,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     createBrowserSurface,
     createBrowserSurfaceStable,
     duplicateBrowserSurfaceStable,
+    togglePinBrowserSurface,
     keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
