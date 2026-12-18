@@ -77,6 +77,7 @@
     "jszip": "3.10.1",
     "katex": "^0.18.2",
     "lucide-react": "^0.564.0",
+    "markdown-okf-schema-studio-embed": "https://github.com/gsemet/markdown-okf-schema-studio/releases/download/v1.18.0/markdown-okf-schema-studio-embed-1.18.0.tgz",
     "parse5": "8.0.1",
     "pdfjs-dist": "6.4.299",
     "pele": "catalog:",

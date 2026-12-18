@@ -171,6 +171,13 @@ import {
   setProjectFileQueryData,
   useProjectFileQuery,
 } from "./projectFilesQueryState";
+import MarkdownStudioSurface from "./MarkdownStudioSurface";
+import { type MarkdownView, MarkdownViewSwitch } from "./MarkdownViewSwitch";
+import {
+  setMarkdownStudioMode,
+  setMarkdownStudioPreferred,
+  useMarkdownStudioStore,
+} from "~/markdownStudioStore";
 
 const NO_FILE_REVISION_ATOM = Atom.make(null);
 
@@ -1630,7 +1637,11 @@ function FilePreviewPanelContent({
     revealLine === null ||
     (handledReveal?.path === relativePath && handledReveal.requestId === revealRequestId);
   const markdownRenderable = isMarkdown && (file.data?.byteLength ?? 0) <= FULL_TEXT_MAX_BYTES;
-  const renderMarkdown = markdownRenderable && renderMarkdownPreferred && revealHandled;
+  const markdownStudio = useMarkdownStudioStore();
+  const canShowStudio = markdownStudio.enabled && markdownRenderable && !isHostFile;
+  const showStudio = canShowStudio && markdownStudio.preferred && revealHandled;
+  const renderMarkdown =
+    (markdownRenderable && renderMarkdownPreferred && revealHandled) || showStudio;
   const renderMermaid = isMermaid && renderMermaidPreferred && revealHandled;
   const renderBrowserFile = isPdf || (isHtml && renderBrowserFilePreferred && revealHandled);
   const renderTable = tableDelimiter !== null && renderTablePreferred && revealHandled;
@@ -1754,6 +1765,15 @@ function FilePreviewPanelContent({
       : tableDelimiter
         ? renderTable
         : renderBrowserFile;
+  const selectMarkdownView = (view: MarkdownView) => {
+    setMarkdownStudioPreferred(view === "studio");
+    if (view !== "studio") setRenderMarkdownPreferred(view === "rendered");
+    setHandledReveal(
+      view !== "source" && relativePath !== null
+        ? { path: relativePath, requestId: revealRequestId }
+        : null,
+    );
+  };
   const setRenderedPreferred = isMermaid
     ? setRenderMermaidPreferred
     : isMarkdown
@@ -1940,7 +1960,15 @@ function FilePreviewPanelContent({
               <WrapTextIcon className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
-          {canToggleRendered && renderedMode ? (
+          {canToggleRendered && canShowStudio ? (
+            <MarkdownViewSwitch
+              view={showStudio ? "studio" : renderMarkdown ? "rendered" : "source"}
+              onSelect={selectMarkdownView}
+              studioMode={canWriteFiles && !file.data?.readOnly ? markdownStudio.mode : undefined}
+              onStudioModeChange={setMarkdownStudioMode}
+            />
+          ) : null}
+          {canToggleRendered && renderedMode && !canShowStudio ? (
             <FileSurfaceAction
               label={renderedToggleLabel(renderedMode, rendered, m)}
               pressed={rendered}
@@ -2183,6 +2211,23 @@ function FilePreviewPanelContent({
               <Suspense fallback={<FileSurfaceLoading />}>
                 <MermaidFilePreview text={file.data.contents} />
               </Suspense>
+            ) : showStudio ? (
+              <MarkdownStudioSurface
+                key={`${environmentId}:${cwd}:${relativePath}`}
+                environmentId={environmentId}
+                threadRef={threadRef}
+                cwd={cwd}
+                relativePath={relativePath}
+                contents={file.data.contents}
+                theme={resolvedTheme}
+                mode={
+                  file.data.truncated || file.data.readOnly === true || !canWriteFiles
+                    ? "readonly"
+                    : markdownStudio.mode
+                }
+                onPendingChange={handlePendingChange}
+                onOpenFile={onOpenFile}
+              />
             ) : isMarkdown && renderMarkdown ? (
               <RenderedMarkdownSurface
                 key={relativePath}

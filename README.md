@@ -154,6 +154,14 @@ Instructions sent with the first message of every new thread you start, for all 
   <img src="./.github/readme/g3code-project-instructions-per-project.png" width="640" alt="A project's own page in Settings, Projects, with its Project instructions box" />
 </p>
 
+### Markdown Studio
+
+Markdown files get a third view next to the source and the rendered page: the [Markdown OKF-Schema Studio](https://github.com/gsemet/markdown-okf-schema-studio), a reading and editing surface with diagrams, tables, task lists and comments. Turn it on in **Settings → Labs → Beta → Markdown Studio**, then pick **Open in the Studio** in the file toolbar. A switch of three buttons moves between source, rendered and Studio, and in the Studio you choose **Edit** or **Comment only** (reading, comments, task boxes and radios, no edit mode). Files you cannot write open read-only.
+
+Tick **Notify agent on annotation** at the top of the Studio and every new comment you save is sent to the thread as a message, queued behind the running turn, so the agent can answer in the same comment thread. Comments already in the file and the agent's own replies never trigger it. The box needs a thread that has started, and the choice is kept on the device.
+
+It runs inside the web app and reads, lists and saves files through the same calls as the built-in editor, so it works on remote environments too. Experimental: proved in the desktop app (Chromium) only. Images next to the document load, except those written with a leading `/`. The Studio re-reads the file every second while it is on screen, so a change made elsewhere shows up right away. It loads on demand, so it costs nothing until you open one.
+
 ### One Labs section for the sidebar
 
 <p align="center">
