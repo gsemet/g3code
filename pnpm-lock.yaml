@@ -1521,6 +1521,9 @@ importers:
       lucide-react:
         specifier: ^0.564.0
         version: 0.564.0(react@19.3.0)
+      markdown-okf-schema-studio-embed:
+        specifier: https://github.com/gsemet/markdown-okf-schema-studio/releases/download/v1.17.0/markdown-okf-schema-studio-embed-1.17.0.tgz
+        version: https://github.com/gsemet/markdown-okf-schema-studio/releases/download/v1.17.0/markdown-okf-schema-studio-embed-1.17.0.tgz
       parse5:
         specifier: 8.0.1
         version: 8.0.1
@@ -12134,6 +12137,10 @@ packages:
 
   map-stream@0.1.0:
     resolution: {integrity: sha512-CkYQrPYZfWnu/DAmVCpTSX/xHpKZ80eKh2lAkyA6AJTef6bW+6JpbQZN5rofum7da+SyN1bi5ctTm+lTfcCW3g==}
+
+  markdown-okf-schema-studio-embed@https://github.com/gsemet/markdown-okf-schema-studio/releases/download/v1.17.0/markdown-okf-schema-studio-embed-1.17.0.tgz:
+    resolution: {integrity: sha512-ZuGfs4T83GrRuUgMtys2SGSbnfEXJEVFA+TSMe3GzC0NzDl4mINPtBhwRWHydA+tXWZYcNSK1sMmCjM9dqY5mA==, tarball: https://github.com/gsemet/markdown-okf-schema-studio/releases/download/v1.17.0/markdown-okf-schema-studio-embed-1.17.0.tgz}
+    version: 1.17.0
 
   markdown-table@3.0.4:
     resolution: {integrity: sha512-wiYz4+JrLyb/DqW2hkFJxP7Vd7JuTDm77fvbM8VfEQdmSMqcImWeeRbHwZjBjIFki/VaMK2BhFi7oUUZeM5bqw==}
@@ -24591,6 +24598,8 @@ snapshots:
       tmpl: 1.0.5
 
   map-stream@0.1.0: {}
+
+  markdown-okf-schema-studio-embed@https://github.com/gsemet/markdown-okf-schema-studio/releases/download/v1.17.0/markdown-okf-schema-studio-embed-1.17.0.tgz: {}
 
   markdown-table@3.0.4: {}
 
