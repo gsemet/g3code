@@ -25,8 +25,14 @@ import { useRealmDataStore } from "../../realmDataStore";
 import { setGroupTintCopy, useGroupTintEnabled } from "../../hooks/useGroupTint";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
+import {
+  setMarkdownStudioEnabled,
+  setMarkdownStudioUserName,
+  useMarkdownStudioStore,
+} from "../../markdownStudioStore";
 import { setThreadPromptEnabled, useThreadPromptStore } from "../../threadPromptStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { DraftInput } from "../ui/draft-input";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
 import { RealmsLabsSection, SidebarLabsPreview } from "./RealmsLabsSection";
@@ -63,6 +69,7 @@ export function LabsSettingsPanel() {
         <BroadcastModeRow />
         <ThreadPromptRow />
         <ConversationResourcesRow />
+        <MarkdownStudioRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -305,6 +312,38 @@ function ConversationResourcesRow() {
           onCheckedChange={(checked) => setThreadResourcesEnabled(Boolean(checked))}
           aria-label={gt`Conversation resources`}
         />
+      }
+    />
+  );
+}
+
+function MarkdownStudioRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useMarkdownStudioStore((state) => state.enabled);
+  const userName = useMarkdownStudioStore((state) => state.userName);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("markdown-studio")}
+      devicePreference
+      description={gt`Open Markdown files in the Markdown OKF-Schema Studio, next to the source and the rendered view. Experimental, proved in the desktop app only.`}
+      control={
+        <>
+          {enabled ? (
+            <DraftInput
+              value={userName}
+              onCommit={setMarkdownStudioUserName}
+              placeholder={gt`Comment as (git name)`}
+              aria-label={gt`Name on your comments`}
+              className="w-44"
+            />
+          ) : null}
+          <Switch
+            checked={enabled}
+            onCheckedChange={(checked) => setMarkdownStudioEnabled(Boolean(checked))}
+            aria-label={gt`Markdown Studio`}
+          />
+        </>
       }
     />
   );
