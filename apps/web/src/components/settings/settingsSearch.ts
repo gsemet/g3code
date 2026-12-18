@@ -595,6 +595,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta attachments links files pages bubble")],
   },
   {
+    id: "markdown-studio",
+    title: msg("Markdown Studio"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta markdown studio editor okf schema diagrams comments")],
+  },
+  {
     id: "boring-sidebar-multiline",
     title: msg("Two-line folder rows"),
     to: "/settings/labs",

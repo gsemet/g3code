@@ -25,6 +25,7 @@ import { useRealmDataStore } from "../../realmDataStore";
 import { setGroupTintCopy, useGroupTintEnabled } from "../../hooks/useGroupTint";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
+import { setMarkdownStudioEnabled, useMarkdownStudioStore } from "../../markdownStudioStore";
 import { setThreadPromptEnabled, useThreadPromptStore } from "../../threadPromptStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Switch } from "../ui/switch";
@@ -63,6 +64,7 @@ export function LabsSettingsPanel() {
         <BroadcastModeRow />
         <ThreadPromptRow />
         <ConversationResourcesRow />
+        <MarkdownStudioRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
@@ -304,6 +306,26 @@ function ConversationResourcesRow() {
           checked={conversationResourcesEnabled}
           onCheckedChange={(checked) => setThreadResourcesEnabled(Boolean(checked))}
           aria-label={gt`Conversation resources`}
+        />
+      }
+    />
+  );
+}
+
+function MarkdownStudioRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useMarkdownStudioStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("markdown-studio")}
+      devicePreference
+      description={gt`Open Markdown files in the Markdown OKF-Schema Studio, next to the source and the rendered view. Experimental, proved in the desktop app only.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setMarkdownStudioEnabled(Boolean(checked))}
+          aria-label={gt`Markdown Studio`}
         />
       }
     />
