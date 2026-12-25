@@ -2012,6 +2012,7 @@ export function SidebarRealmsWorkspace(props: {
   readonly onShowMoreSettled: () => void;
   readonly projectScopeKeys: ReadonlyArray<string>;
   readonly routeThreadKey: string | null;
+  readonly botsSlot: ReactNode;
   readonly draftsSlot: ReactNode;
   readonly onRealmSelected: () => void;
   readonly onNavigateToThread: (ref: ScopedThreadRef) => void;
@@ -2592,6 +2593,8 @@ export function SidebarRealmsWorkspace(props: {
             />
           </div>
         ) : null}
+
+        {props.botsSlot}
 
         {!pinnedInFolders && realmPinnedThreads.length > 0 ? (
           <>

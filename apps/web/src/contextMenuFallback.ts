@@ -94,6 +94,19 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "path", attrs: { d: "M12 8v6" } },
     { tag: "path", attrs: { d: "M9 11h6" } },
   ],
+  bot: [
+    { tag: "path", attrs: { d: "M12 8V4H8" } },
+    {
+      tag: "path",
+      attrs: {
+        d: "M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z",
+      },
+    },
+    { tag: "path", attrs: { d: "M2 14h2" } },
+    { tag: "path", attrs: { d: "M20 14h2" } },
+    { tag: "path", attrs: { d: "M15 13v2" } },
+    { tag: "path", attrs: { d: "M9 13v2" } },
+  ],
   pin: [
     { tag: "path", attrs: { d: "M12 17v5" } },
     {

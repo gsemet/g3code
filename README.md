@@ -119,7 +119,7 @@ Nested folders for your projects, with their own icon and color. They never touc
 The Inbox is where things that wait on you appear: blocked threads (approvals, questions) and threads that finished while you were away (**To review**). Once you open one, it moves to **Done**, folded by default. **Top** jumps to the first blocked one. **Hide working**, on by default, leaves running threads out; untick it to list them under **Working**. **Snoozed** and **Settled** sit at the foot of the sidebar, as in T3 Code. Opening a thread selects it in the folders and in the Inbox, and scrolls both to it.
 
 <p align="center">
-  <img src="./.github/readme/g3code-inbox.png" width="320" alt="The Inbox with an All realms checkbox, a Top button and the Working shelf at the foot of the sidebar" />
+  <img src="./.github/readme/g3code-inbox.png" width="320" alt="The Inbox with All realms and Hide working checkboxes, a Top button, and the Needs input, To review, Done and Settled groups" />
 </p>
 
 ### Pinned threads
@@ -129,6 +129,16 @@ Pinned threads can be highlighted, and each gets its own icon (people and role e
 <p align="center">
   <img src="./.github/readme/g3code-thread-menu.png" width="360" alt="A pinned thread's right-click menu with Change icon and Reset icon" />
 </p>
+
+### Bots
+
+Turn a thread into a bot from its right-click menu (**Turn into bot**). It leaves the lists and shows at the top of the sidebar, under the realm switcher, with a robot or human avatar and a dot when it waits on you, has something new or is working. A thread is normal, pinned or a bot; the same menu switches between them, and **Change avatar…** picks the face and its color.
+
+<p align="center">
+  <img src="./.github/readme/g3code-bots.png" width="392" alt="Six bots under the realm switcher, each with a robot or human avatar, a name and a status dot" />
+</p>
+
+Each realm shows its own bots. To T3 Code a bot is a pinned thread, so your other devices list it under Pinned. Avatars are kept on this device. **Settings → Labs → Bots** turns the feature off.
 
 ### Conversation resources
 

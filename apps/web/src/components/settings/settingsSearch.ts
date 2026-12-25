@@ -583,6 +583,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta pinned threads large icon")],
   },
   {
+    id: "bot-threads",
+    title: msg("Bots"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta bots robot human avatar agent thread sidebar top")],
+  },
+  {
     id: "thread-prompt-enabled",
     title: msg("Project instructions"),
     to: "/settings/labs",

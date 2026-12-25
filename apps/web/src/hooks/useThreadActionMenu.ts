@@ -32,7 +32,9 @@ import {
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
 import { openPinnedThreadIconDialog } from "../components/PinnedThreadIconDialog";
-import { pinnedThreadIconMenuState, setPinnedThreadIcon } from "../pinnedThreadStyleStore";
+import { openBotAvatarDialog } from "../components/BotAvatarDialog";
+import { pinnedStyleMenuState, unmarkBotThread } from "../botThreadStore";
+import { setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -100,6 +102,7 @@ export function useThreadActionMenu(input: {
     unsnoozeThread,
     pinThread,
     confirmAndUnpinThread,
+    turnThreadIntoBot,
     setThreadAutoSettle,
     archiveThread,
     deleteThread,
@@ -161,7 +164,7 @@ export function useThreadActionMenu(input: {
         ...(groups ? { grouped: !!thread.group, groups } : {}),
         branch: thread.branch ?? null,
         isPinned: thread.pinnedAt != null,
-        pinnedIcon: pinnedThreadIconMenuState(scopedThreadKey(threadRef), thread.pinnedAt != null),
+        ...pinnedStyleMenuState(scopedThreadKey(threadRef), thread.pinnedAt != null),
         isSettled: supports.settlement && thread.settledOverride === "settled",
         autoSettleEnabled: thread.autoSettleDisabledAt == null,
         isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
@@ -301,6 +304,17 @@ export function useThreadActionMenu(input: {
           return;
         case "pin":
           await reportFailure(m(msg("Failed to pin thread")), () => pinThread(threadRef));
+          return;
+        case "turn-into-bot":
+          await reportFailure(m(msg("Failed to turn thread into a bot")), () =>
+            turnThreadIntoBot(threadRef),
+          );
+          return;
+        case "bot-to-pin":
+          unmarkBotThread(scopedThreadKey(threadRef));
+          return;
+        case "change-bot-avatar":
+          openBotAvatarDialog(scopedThreadKey(threadRef));
           return;
         case "change-pin-icon":
           openPinnedThreadIconDialog(scopedThreadKey(threadRef), thread.title);

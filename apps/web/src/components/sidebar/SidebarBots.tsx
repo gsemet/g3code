@@ -1,0 +1,161 @@
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { ProjectFolderDot } from "@t3tools/client-runtime/state/thread-list";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { textDirection } from "~/textDirection";
+import { useGT } from "gt-react";
+import type { ReactNode } from "react";
+
+import { useBotThreadStore } from "../../botThreadStore";
+import { contextMenuSourceOf } from "../../contextMenuSource";
+import { classifyRealmThreadStatus } from "../../lib/realms";
+import { cn } from "~/lib/utils";
+import { useUiStateStore } from "../../uiStateStore";
+import { ScrollArea } from "../ui/scroll-area";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { BotAvatar } from "./BotAvatar";
+import { REALM_STATUS_DOT_CLASS_NAME } from "./realmStatusDot";
+
+const threadKeyOf = (thread: EnvironmentThreadShell) =>
+  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+
+/** Takes the bots out of a thread list: they show as tiles above it, and nowhere else. */
+export function splitBotThreads(
+  threads: ReadonlyArray<EnvironmentThreadShell>,
+  botKeys: ReadonlyArray<string>,
+): {
+  readonly bots: ReadonlyArray<EnvironmentThreadShell>;
+  readonly others: ReadonlyArray<EnvironmentThreadShell>;
+} {
+  if (botKeys.length === 0) return { bots: [], others: threads };
+  const rank = new Map(botKeys.map((key, index) => [key, index]));
+  const isBot = (thread: EnvironmentThreadShell) =>
+    thread.pinnedAt != null && rank.has(threadKeyOf(thread));
+  return {
+    bots: threads
+      .filter(isBot)
+      .toSorted((left, right) => rank.get(threadKeyOf(left))! - rank.get(threadKeyOf(right))!),
+    others: threads.filter((thread) => !isBot(thread)),
+  };
+}
+
+/** The threads turned into bots, as a grid of avatars above the thread lists. */
+export function SidebarBots(props: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly routeThreadKey: string | null;
+  readonly onNavigateToThread: (ref: ScopedThreadRef) => void;
+  readonly onContextMenu: (
+    ref: ScopedThreadRef,
+    position: { x: number; y: number },
+    source: ContextMenuSource,
+  ) => void;
+  /** The title editor, in place of the name of the bot being renamed. */
+  readonly renderRename: (thread: EnvironmentThreadShell) => ReactNode;
+}) {
+  const gt = useGT();
+  const avatars = useBotThreadStore((state) => state.bots);
+  const lastVisitedAtById = useUiStateStore((store) => store.threadLastVisitedAtById);
+  if (props.threads.length === 0) return null;
+  const statusOf = (
+    thread: EnvironmentThreadShell,
+  ): { readonly dot: ProjectFolderDot; readonly label: string } | null => {
+    switch (classifyRealmThreadStatus(thread, lastVisitedAtById)) {
+      case "needsInput":
+        return { dot: "attention", label: gt({ context: "sidebar section" })`Needs input` };
+      case "done":
+        return {
+          dot: "unread",
+          label: gt({
+            context: "sidebar section, finished threads not opened since",
+          })`To review`,
+        };
+      case "working":
+        return { dot: "working", label: gt({ context: "sidebar section" })`Working` };
+      default:
+        return null;
+    }
+  };
+  return (
+    <div data-testid="sidebar-bots" className="flex max-h-60 min-h-0 shrink-0 flex-col">
+      <ScrollArea hideScrollbars scrollFade scrollFadePadding={false} viewportTabIndex={-1}>
+        <ul
+          aria-label={gt`Bots`}
+          className="grid grid-cols-[repeat(auto-fill,minmax(--spacing(20),1fr))] gap-1 px-2 py-1.5"
+        >
+          {props.threads.map((thread) => {
+            const ref = scopeThreadRef(thread.environmentId, thread.id);
+            const threadKey = scopedThreadKey(ref);
+            const avatar = avatars[threadKey];
+            if (!avatar) return null;
+            const status = statusOf(thread);
+            const isActive = props.routeThreadKey === threadKey;
+            const rename = props.renderRename(thread);
+            const className = cn(
+              "relative flex w-full min-w-0 flex-col items-center gap-1 rounded-lg px-1 pt-2 pb-1.5 text-xs",
+              isActive
+                ? "bg-sidebar-row-active text-sidebar-foreground"
+                : "text-sidebar-foreground/80",
+            );
+            const face = (
+              <>
+                <BotAvatar avatar={avatar} className="size-10" />
+                {status ? (
+                  <span
+                    className={cn(
+                      "absolute end-2 top-2 size-2 rounded-full",
+                      REALM_STATUS_DOT_CLASS_NAME[status.dot],
+                    )}
+                  />
+                ) : null}
+              </>
+            );
+            return (
+              <li key={threadKey} className="min-w-0 list-none">
+                {rename ? (
+                  <div className={className}>
+                    {face}
+                    <div className="flex w-full">{rename}</div>
+                  </div>
+                ) : (
+                  <SharedTooltipTrigger
+                    label={status ? `${thread.title} · ${status.label}` : thread.title}
+                    render={
+                      <button
+                        type="button"
+                        aria-current={isActive ? "page" : undefined}
+                        aria-label={status ? `${thread.title}, ${status.label}` : thread.title}
+                        className={cn(
+                          className,
+                          "cursor-pointer outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          !isActive && "hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+                        )}
+                        onClick={() => props.onNavigateToThread(ref)}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          props.onContextMenu(
+                            ref,
+                            { x: event.clientX, y: event.clientY },
+                            contextMenuSourceOf(event),
+                          );
+                        }}
+                      />
+                    }
+                  >
+                    {face}
+                    <span
+                      className={cn("w-full truncate text-center", status && "font-medium")}
+                      dir={textDirection(thread.title)}
+                    >
+                      {thread.title}
+                    </span>
+                  </SharedTooltipTrigger>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </ScrollArea>
+    </div>
+  );
+}

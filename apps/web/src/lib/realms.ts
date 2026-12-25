@@ -122,7 +122,7 @@ function projectRefKey(projectRef: ScopedProjectRef): string {
   return `${projectRef.environmentId}:${projectRef.projectId}`;
 }
 
-function classifyRealmThreadStatus(
+export function classifyRealmThreadStatus(
   thread: EnvironmentThreadShell,
   lastVisitedAtById: Readonly<Record<string, string>>,
 ): RealmThreadActivityClass {

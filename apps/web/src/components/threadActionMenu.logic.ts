@@ -21,6 +21,9 @@ export type ThreadActionMenuId =
   | "unpin"
   | "change-pin-icon"
   | "reset-pin-icon"
+  | "turn-into-bot"
+  | "bot-to-pin"
+  | "change-bot-avatar"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -138,6 +141,8 @@ export interface ThreadActionMenuState {
   readonly isPinned: boolean;
   /** Present when a pinned thread can take its own icon; `custom` once it has one. */
   readonly pinnedIcon?: { readonly custom: boolean } | undefined;
+  /** Whether the thread is shown as a bot; absent while bots are turned off. */
+  readonly isBot?: boolean | undefined;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
@@ -196,6 +201,8 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     // Kept on this device.
     "change-pin-icon",
     "reset-pin-icon",
+    "bot-to-pin",
+    "change-bot-avatar",
     "find",
     "organize",
     "hand-off",
@@ -411,6 +418,29 @@ function pinnedIconMenuItems(
   ];
 }
 
+/** A thread is normal, pinned or a bot: each state offers the two others. */
+function pinMenuItems(
+  state: Pick<ThreadActionMenuState, "isPinned" | "isBot">,
+  labels: { readonly pin: string; readonly unpin: string },
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (state.isBot) {
+    return [
+      { id: "unpin", label: resolve(msg("Remove from bots")), icon: "pin-off" },
+      { id: "bot-to-pin", label: labels.pin, icon: "pin" },
+      { id: "change-bot-avatar", label: resolve(msg("Change avatar…")), icon: "bot" },
+    ];
+  }
+  return [
+    state.isPinned
+      ? { id: "unpin", label: labels.unpin, icon: "pin-off" }
+      : { id: "pin", label: labels.pin, icon: "pin" },
+    ...(state.isBot === false
+      ? [{ id: "turn-into-bot" as const, label: resolve(msg("Turn into bot")), icon: "bot" }]
+      : []),
+  ];
+}
+
 /**
  * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
  * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
@@ -422,14 +452,14 @@ export function buildSidebarThreadMenuItems(
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const status: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.supports.pinning
-      ? [
-          state.isPinned
-            ? {
-                id: "unpin" as const,
-                label: resolve(msg({ context: "verb, unpin the thread" })`Unpin`),
-              }
-            : { id: "pin" as const, label: resolve(msg({ context: "verb, pin the thread" })`Pin`) },
-        ]
+      ? pinMenuItems(
+          state,
+          {
+            pin: resolve(msg({ context: "verb, pin the thread" })`Pin`),
+            unpin: resolve(msg({ context: "verb, unpin the thread" })`Unpin`),
+          },
+          resolve,
+        ).map(({ icon: _icon, ...item }) => item)
       : []),
     ...pinnedIconMenuItems(state.pinnedIcon, resolve),
     ...(state.supports.snooze
@@ -656,9 +686,11 @@ export function buildThreadActionMenuItems(
       : []),
     ...(state.supports.pinning
       ? [
-          state.isPinned
-            ? { id: "unpin" as const, label: resolve(msg("Unpin thread")), icon: "pin-off" }
-            : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
+          ...pinMenuItems(
+            state,
+            { pin: resolve(msg("Pin thread")), unpin: resolve(msg("Unpin thread")) },
+            resolve,
+          ),
         ]
       : []),
     ...pinnedIconMenuItems(state.pinnedIcon, resolve),

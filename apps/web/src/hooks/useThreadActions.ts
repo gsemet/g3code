@@ -48,6 +48,7 @@ import {
 } from "../lib/archivedThreadsState";
 import { releaseComposerDraftUploads } from "../lib/composerDraftUploads";
 import { announce } from "../lib/announce";
+import { markThreadAsBot, unmarkBotThread } from "../botThreadStore";
 import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import { readLocalApi } from "../localApi";
 import {
@@ -992,7 +993,20 @@ export function useThreadActions() {
 
   const pinThread = async (target: ScopedThreadRef, opts: { orderKey?: string } = {}) => {
     const result = await sendPin(target, opts);
-    if (result._tag === "Success") announce(m(msg("Pinned 1 thread")));
+    if (result._tag === "Success") {
+      unmarkBotThread(scopedThreadKey(target));
+      announce(m(msg("Pinned 1 thread")));
+    }
+    return result;
+  };
+
+  /** A bot is a pinned thread this device draws apart, so the thread is pinned first. */
+  const turnThreadIntoBot = async (target: ScopedThreadRef) => {
+    const result =
+      readThreadShell(target)?.pinnedAt == null
+        ? await sendPin(target, {})
+        : AsyncResult.success(undefined);
+    if (result._tag === "Success") markThreadAsBot(scopedThreadKey(target));
     return result;
   };
 
@@ -1303,6 +1317,7 @@ export function useThreadActions() {
     unsnoozeThread,
     pinThread,
     unpinThread,
+    turnThreadIntoBot,
     confirmAndUnpinThread,
     requestThreadGroupUnpinConfirmation,
     requestThreadsUnpinConfirmation,
