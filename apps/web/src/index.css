@@ -265,6 +265,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      compositor updates discrete frames instead of every vsync. */
   --animate-status-pulse: status-pulse 2s infinite;
   --animate-status-ping: status-ping 2s infinite;
+  --animate-bot-working: bot-working 2s infinite;
   /* Stash pulses hold a highlight for 1.2s; the row then eases back over 200ms, the count snaps.
      The row alternates two identical keyframes so each stash restarts it without a remount. */
   --animate-stash-pulse-row: stash-pulse-row 1400ms;
@@ -388,6 +389,29 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
     100% {
       opacity: 1;
+    }
+  }
+  @keyframes bot-working {
+    /* A working bot rocks, then rests. Stepped like the app's other pulses, so the compositor draws
+       a few frames per cycle instead of one per display refresh. */
+    0%,
+    50%,
+    100% {
+      rotate: 0deg;
+      translate: 0 0;
+      animation-timing-function: steps(3);
+    }
+    10%,
+    30% {
+      rotate: -7deg;
+      translate: 0 -2px;
+      animation-timing-function: steps(3);
+    }
+    20%,
+    40% {
+      rotate: 7deg;
+      translate: 0 0;
+      animation-timing-function: steps(3);
     }
   }
   @keyframes step-in {
