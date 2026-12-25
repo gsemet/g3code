@@ -7,3 +7,6 @@ export const REALM_STATUS_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   unread: "bg-success",
   working: "bg-info",
 };
+
+/** The attention hue for an icon in place of the dot. */
+export const REALM_ATTENTION_ICON_CLASS_NAME = "text-indigo-500 dark:text-indigo-300";
