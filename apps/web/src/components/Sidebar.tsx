@@ -217,7 +217,10 @@ import {
 } from "./threadActionMenu.logic";
 import { openPinnedThreadIconDialog } from "./PinnedThreadIconDialog";
 import { openProjectIconDialog } from "./ProjectIconMenuDialog";
-import { pinnedThreadIconMenuState, setPinnedThreadIcon } from "../pinnedThreadStyleStore";
+import { pinnedStyleMenuState, unmarkBotThread, useBotThreadKeys } from "../botThreadStore";
+import { openBotAvatarDialog } from "./BotAvatarDialog";
+import { SidebarBots, splitBotThreads } from "./sidebar/SidebarBots";
+import { setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
 import {
@@ -311,6 +314,7 @@ import {
   SortableThreadRow,
   type SidebarProviderEntry,
   type SidebarSweepAction,
+  ThreadRenameInput,
 } from "./sidebar/SidebarThreadRow";
 import {
   draftTerminalLabel,
@@ -1061,6 +1065,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     unsnoozeThread,
     pinThread,
     unpinThread,
+    turnThreadIntoBot,
     confirmAndUnpinThread,
     requestThreadGroupUnpinConfirmation,
     requestThreadsUnpinConfirmation,
@@ -1282,16 +1287,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  const botThreadKeys = useBotThreadKeys();
+  const { bots: allBotThreads, others: rowThreads } = splitBotThreads(listedThreads, botThreadKeys);
+  const inActiveRealm = (thread: EnvironmentThreadShell) =>
+    isUnassignedRealm
+      ? isThreadUnassigned(thread, realms, projectGroups)
+      : isThreadInRealm(thread, activeRealm, activeRealmScopedProjectKeys, realms);
+  // "All realms" widens the lists; the bots keep to the active realm.
+  const botThreads = realmsEnabled ? allBotThreads.filter(inActiveRealm) : allBotThreads;
   const realmListedThreads =
-    realmsEnabled && !showAllRealms
-      ? activeRealm !== null
-        ? listedThreads.filter((thread) =>
-            isThreadInRealm(thread, activeRealm, activeRealmScopedProjectKeys, realms),
-          )
-        : isUnassignedRealm
-          ? listedThreads.filter((thread) => isThreadUnassigned(thread, realms, projectGroups))
-          : listedThreads
-      : listedThreads;
+    realmsEnabled && !showAllRealms && (activeRealm !== null || isUnassignedRealm)
+      ? rowThreads.filter(inActiveRealm)
+      : rowThreads;
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -2447,6 +2454,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
     })();
   };
+  const attemptTurnIntoBot = (threadRef: ScopedThreadRef) => {
+    void (async () => {
+      const result = await turnThreadIntoBot(threadRef);
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Failed to turn thread into a bot`,
+            description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+          }),
+        );
+      }
+    })();
+  };
   const pinThreadGroup = useStableCallback((outlineId: string) => {
     const outline = groupOutlines.get(outlineId);
     if (!outline) return;
@@ -3500,7 +3522,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         // Search results also reach threads in collapsed shelves, which are not rendered rows.
         const thread =
           threadByKeyRef.current.get(threadKey) ??
-          searchableThreads.find((candidate) => threadShellKey(candidate) === threadKey);
+          searchableThreads.find((candidate) => threadShellKey(candidate) === threadKey) ??
+          botThreads.find((candidate) => threadShellKey(candidate) === threadKey);
         if (!thread) return;
         const threadWorkspacePath =
           thread.worktreePath ??
@@ -3511,6 +3534,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const isSettled = settledThreadKeysRef.current.has(threadKey);
         const isSnoozed = snoozedThreadKeysRef.current.has(threadKey);
         const isPinned = thread.pinnedAt != null;
+        // A bot is in none of the lists, so what places a row there does not apply to it.
+        const isListed = !botThreads.includes(thread);
         const snoozePresets = resolveSnoozePresets(
           new Date(),
           timestampFormat,
@@ -3533,7 +3558,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   : {}),
                 branch: thread.branch ?? null,
                 isPinned,
-                pinnedIcon: pinnedThreadIconMenuState(threadKey, isPinned),
+                ...pinnedStyleMenuState(threadKey, isPinned),
                 isSettled,
                 isSnoozed,
                 canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
@@ -3548,11 +3573,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   threadCanStartHandoff(thread.handoff) &&
                   readCanMoveThreads(threadRef.environmentId),
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
-                canShowInFolders: virtualFoldersEnabled && !fromSearch && !isSettled,
+                canShowInFolders: virtualFoldersEnabled && !fromSearch && !isSettled && isListed,
                 realmMoveTargets:
                   realmsEnabled && !fromSearch ? getThreadRealmMoveTargets(thread) : null,
                 folderMoveTargets:
-                  virtualFoldersEnabled && !fromSearch && !isSettled
+                  virtualFoldersEnabled && !fromSearch && !isSettled && isListed
                     ? getThreadFolderMoveTargets([scopedThreadKey(threadRef)])
                     : null,
                 canRename: !fromSearch,
@@ -3640,6 +3665,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unpin":
             attemptUnpin(threadRef);
+            return;
+          case "turn-into-bot":
+            attemptTurnIntoBot(threadRef);
+            return;
+          case "bot-to-pin":
+            unmarkBotThread(threadKey);
+            return;
+          case "change-bot-avatar":
+            openBotAvatarDialog(threadKey);
             return;
           case "change-pin-icon":
             openPinnedThreadIconDialog(threadKey, thread.title);
@@ -3907,6 +3941,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     shortcutLabelForCommand(keybindings, "chat.new") ??
     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  const bots = (
+    <SidebarBots
+      threads={botThreads}
+      routeThreadKey={routeRowThreadKey}
+      onNavigateToThread={navigateToThread}
+      onContextMenu={handleThreadContextMenu}
+      renderRename={(thread) => {
+        const threadRef = scopeThreadRef(thread.environmentId, thread.id);
+        return renamingThreadKey === scopedThreadKey(threadRef) ? (
+          <ThreadRenameInput
+            title={renamingTitle}
+            onTitleChange={setRenamingTitle}
+            onCommit={() => commitThreadRename(threadRef, renamingTitle)}
+            onCancel={cancelThreadRename}
+          />
+        ) : null;
+      }}
+    />
+  );
   const showVirtualFoldersWorkspace = virtualFoldersEnabled && !isSearchingThreads;
   const draggedOutline =
     dragState === null || isContextDrag ? undefined : groupOutlines.get(dragState.activeKey);
@@ -4071,6 +4124,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               }}
               projectScopeKeys={projectScopeKeys}
               routeThreadKey={routeRowThreadKey}
+              botsSlot={bots}
               draftsSlot={
                 <SidebarDraftBlock
                   draftIds={draftIds}
@@ -4192,6 +4246,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 onNavigateToThread={navigateToThread}
               />
             ) : null}
+            {!virtualFoldersEnabled && !isSearchingThreads ? bots : null}
           </SidebarGroup>
         }
       >

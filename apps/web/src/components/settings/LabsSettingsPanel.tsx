@@ -23,6 +23,7 @@ import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { useRealmDataStore } from "../../realmDataStore";
 import { setGroupTintCopy, useGroupTintEnabled } from "../../hooks/useGroupTint";
+import { setBotThreadsEnabled, useBotThreadStore } from "../../botThreadStore";
 import { setPinnedThreadStyle, usePinnedThreadStyleStore } from "../../pinnedThreadStyleStore";
 import { setThreadResourcesEnabled, useThreadLinksStore } from "../../threadLinksStore";
 import { setMarkdownStudioEnabled, useMarkdownStudioStore } from "../../markdownStudioStore";
@@ -59,6 +60,7 @@ export function LabsSettingsPanel() {
         <ThreadGroupTintRow />
         <RealmsLabsSection />
         <PinnedThreadsRow />
+        <BotThreadsRow />
       </SettingsSection>
       <SettingsSection id="beta" title={gt`Beta`}>
         <BroadcastModeRow />
@@ -286,6 +288,26 @@ function ThreadPromptRow() {
           checked={enabled}
           onCheckedChange={(checked) => setThreadPromptEnabled(Boolean(checked))}
           aria-label={gt`Project instructions`}
+        />
+      }
+    />
+  );
+}
+
+function BotThreadsRow() {
+  const searchableSetting = useSearchableSetting();
+  const enabled = useBotThreadStore((state) => state.enabled);
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("bot-threads")}
+      devicePreference
+      description={gt`Turn a thread into a bot from its right-click menu: it shows at the top of the sidebar with a robot or human avatar. Off, bots show as pinned threads. Kept on this device.`}
+      control={
+        <Switch
+          checked={enabled}
+          onCheckedChange={(checked) => setBotThreadsEnabled(Boolean(checked))}
+          aria-label={gt`Bots`}
         />
       }
     />
