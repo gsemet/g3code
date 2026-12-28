@@ -255,6 +255,8 @@ import {
 } from "./chat/ChatMarkdownMedia";
 import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
 import { MarkdownFileLink } from "./chat/MarkdownFileLink";
+import { ThreadProgressDeclaration } from "./chat/ThreadProgressDeclaration";
+import { findProgressDeclaration } from "../lib/threadProgress";
 import { canUseMarkdownFileShellActions } from "./chat/MarkdownFileLink.logic";
 import { markdownFileChips, type MarkdownLinkBase } from "./chat/markdownFileChips";
 import { handleMarkdownFragmentClick } from "./chat/markdownFragments";
@@ -1665,6 +1667,9 @@ const CHAT_MARKDOWN_COMPONENTS = {
         <AssistantCitationEmbed citation={citation} leading={leadsBlock()} trailing={endsBlock()} />
       );
     }
+    const progress = href && threadRef ? findProgressDeclaration(href) : null;
+    if (progress && threadRef)
+      return <ThreadProgressDeclaration threadRef={threadRef} declaration={progress} />;
     const threadLink = href ? parseChatThreadLinkHref(href, environmentId) : null;
     if (threadLink) {
       const written = hastPlainTextDeep(node);
