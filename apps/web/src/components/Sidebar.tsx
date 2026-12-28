@@ -220,6 +220,8 @@ import { openProjectIconDialog } from "./ProjectIconMenuDialog";
 import { pinnedStyleMenuState, unmarkBotThread, useBotThreadKeys } from "../botThreadStore";
 import { openBotAvatarDialog } from "./BotAvatarDialog";
 import { SidebarBots, splitBotThreads } from "./sidebar/SidebarBots";
+import { ThreadProgressPoller } from "./sidebar/ThreadProgress";
+import { openThreadProgressDialog } from "../threadProgressStore";
 import { setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
@@ -3672,6 +3674,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "bot-to-pin":
             unmarkBotThread(threadKey);
             return;
+          case "follow-progress":
+            openThreadProgressDialog(threadKey);
+            return;
           case "change-bot-avatar":
             openBotAvatarDialog(threadKey);
             return;
@@ -4089,6 +4094,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
   return (
     <SidebarFolderDrop>
+      <ThreadProgressPoller />
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}

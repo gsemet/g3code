@@ -140,6 +140,16 @@ Turn a thread into a bot from its right-click menu (**Turn into bot**). It leave
 
 Each realm shows its own bots. To T3 Code a bot is a pinned thread, so your other devices list it under Pinned. Avatars are kept on this device. **Settings → Labs → Bots** turns the feature off.
 
+### Batch progress
+
+Tie a thread to a [Chantier](https://github.com/gsemet/chantier) Board and see how far its batch is: a ring and a percentage on the bot, or beside the thread in the lists. Point at it for the change requests done, in progress, to review and blocked, and the time left at the pace so far. A thread can follow one project, or all of them for the total and the share of each.
+
+<p align="center">
+  <img src="./.github/readme/g3code-progress.png" width="345" alt="A bot with a 53% ring, and its tooltip with the total, three projects and the time left" />
+</p>
+
+Right-click the thread, **Follow progress…**, and paste the board's **read-only** link once per device. The browser asks the board itself, so the board must be reachable from that device: set `board.host: network` in `chantier.yaml` to use it from another computer. A page on HTTPS cannot read a board on HTTP.
+
 ### Conversation resources
 
 A paperclip above the message box, on the right, opens a bubble that lists the files and pages it produced, plus links you add yourself. Turn it on in **Settings → Labs → Beta → Conversation resources**. It is not the paperclip of the message box, which sends files to the agent. Kept on your device: agents cannot attach links, since that would need a server change.

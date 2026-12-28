@@ -94,6 +94,10 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "path", attrs: { d: "M12 8v6" } },
     { tag: "path", attrs: { d: "M9 11h6" } },
   ],
+  gauge: [
+    { tag: "path", attrs: { d: "m12 14 4-4" } },
+    { tag: "path", attrs: { d: "M3.34 19a10 10 0 1 1 17.32 0" } },
+  ],
   bot: [
     { tag: "path", attrs: { d: "M12 8V4H8" } },
     {

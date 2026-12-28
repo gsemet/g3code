@@ -16,6 +16,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { BotAvatar } from "./BotAvatar";
 import { REALM_STATUS_DOT_CLASS_NAME } from "./realmStatusDot";
+import { BotProgress, botProgressId, BotTooltip } from "./ThreadProgress";
 
 const threadKeyOf = (thread: EnvironmentThreadShell) =>
   scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
@@ -99,7 +100,9 @@ export function SidebarBots(props: {
             );
             const face = (
               <>
-                <BotAvatar avatar={avatar} className="size-10" />
+                <BotProgress threadKey={threadKey}>
+                  <BotAvatar avatar={avatar} className="size-10" />
+                </BotProgress>
                 {status ? (
                   <span
                     className={cn(
@@ -119,12 +122,18 @@ export function SidebarBots(props: {
                   </div>
                 ) : (
                   <SharedTooltipTrigger
-                    label={status ? `${thread.title} · ${status.label}` : thread.title}
+                    label={
+                      <BotTooltip
+                        threadKey={threadKey}
+                        title={status ? `${thread.title} · ${status.label}` : thread.title}
+                      />
+                    }
                     render={
                       <button
                         type="button"
                         aria-current={isActive ? "page" : undefined}
                         aria-label={status ? `${thread.title}, ${status.label}` : thread.title}
+                        aria-describedby={botProgressId(threadKey)}
                         className={cn(
                           className,
                           "cursor-pointer outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",

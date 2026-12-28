@@ -25,6 +25,7 @@ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachine
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
 import { BotAvatarDialogHost } from "../components/BotAvatarDialog";
+import { ThreadProgressDialogHost } from "../components/ThreadProgressDialog";
 import { PinnedThreadIconDialogHost } from "../components/PinnedThreadIconDialog";
 import { ProjectIconMenuDialogHost } from "../components/ProjectIconMenuDialog";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
@@ -223,6 +224,7 @@ function RootRouteBranch() {
       <ThreadGroupDialogHost />
       <PinnedThreadIconDialogHost />
       <BotAvatarDialogHost />
+      <ThreadProgressDialogHost />
       <ProjectIconMenuDialogHost />
       <GuestShareDialogHost />
       <ThreadHandoffDialogHost />

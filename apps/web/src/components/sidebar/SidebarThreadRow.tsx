@@ -171,6 +171,7 @@ import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { visibleClock } from "~/lib/visibleClock";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
+import { ThreadProgressBadge } from "./ThreadProgress";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 import {
   PinnedThreadIcon,
@@ -1583,7 +1584,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : null;
 
   const hostPressureIcon = (
-    <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
+    <>
+      <ThreadProgressBadge threadKey={threadKey} />
+      <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
+    </>
   );
 
   const environmentIcon = (

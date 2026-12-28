@@ -24,6 +24,7 @@ export type ThreadActionMenuId =
   | "turn-into-bot"
   | "bot-to-pin"
   | "change-bot-avatar"
+  | "follow-progress"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -203,6 +204,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "reset-pin-icon",
     "bot-to-pin",
     "change-bot-avatar",
+    "follow-progress",
     "find",
     "organize",
     "hand-off",
@@ -424,11 +426,17 @@ function pinMenuItems(
   labels: { readonly pin: string; readonly unpin: string },
   resolve: MessageResolver,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  const followProgress = {
+    id: "follow-progress" as const,
+    label: resolve(msg("Follow progress…")),
+    icon: "gauge",
+  };
   if (state.isBot) {
     return [
       { id: "unpin", label: resolve(msg("Remove from bots")), icon: "pin-off" },
       { id: "bot-to-pin", label: labels.pin, icon: "pin" },
       { id: "change-bot-avatar", label: resolve(msg("Change avatar…")), icon: "bot" },
+      followProgress,
     ];
   }
   return [
@@ -438,6 +446,7 @@ function pinMenuItems(
     ...(state.isBot === false
       ? [{ id: "turn-into-bot" as const, label: resolve(msg("Turn into bot")), icon: "bot" }]
       : []),
+    followProgress,
   ];
 }
 
