@@ -34,6 +34,7 @@ import {
 import { openPinnedThreadIconDialog } from "../components/PinnedThreadIconDialog";
 import { openBotAvatarDialog } from "../components/BotAvatarDialog";
 import { pinnedStyleMenuState, unmarkBotThread } from "../botThreadStore";
+import { followsProgress, stopFollowing } from "../threadProgressStore";
 import { setPinnedThreadIcon } from "../pinnedThreadStyleStore";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
@@ -165,6 +166,7 @@ export function useThreadActionMenu(input: {
         branch: thread.branch ?? null,
         isPinned: thread.pinnedAt != null,
         ...pinnedStyleMenuState(scopedThreadKey(threadRef), thread.pinnedAt != null),
+        followsProgress: followsProgress(scopedThreadKey(threadRef)),
         isSettled: supports.settlement && thread.settledOverride === "settled",
         autoSettleEnabled: thread.autoSettleDisabledAt == null,
         isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
@@ -315,6 +317,9 @@ export function useThreadActionMenu(input: {
           return;
         case "change-bot-avatar":
           openBotAvatarDialog(scopedThreadKey(threadRef));
+          return;
+        case "stop-following-progress":
+          stopFollowing(scopedThreadKey(threadRef));
           return;
         case "change-pin-icon":
           openPinnedThreadIconDialog(scopedThreadKey(threadRef), thread.title);
