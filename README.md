@@ -140,6 +140,22 @@ Turn a thread into a bot from its right-click menu (**Turn into bot**). It leave
 
 Each realm shows its own bots. To T3 Code a bot is a pinned thread, so your other devices list it under Pinned. Avatars are kept on this device. **Settings → Labs → Bots** turns the feature off.
 
+### Batch progress
+
+A thread that works on a [Chantier](https://github.com/gsemet/chantier) batch shows how far it is: a ring and a percentage on the bot, or beside the thread in the lists. Point at it for the change requests done, in progress, to review and blocked, and the time left at the pace so far. A thread can follow one project, or all of them for the total and the share of each.
+
+<p align="center">
+  <img src="./.github/readme/g3code-progress.png" width="345" alt="A bot with a 53% ring, and its tooltip with the total, three projects and the time left" />
+</p>
+
+There is nothing to set up: the agent declares where its progress is, and G3code follows it by itself, even in a thread you have not opened. The agent writes the address of the Board's page in a message, with the **read-only** key, the project (`*` for all) and a closing word:
+
+```text
+http://192.168.1.20:8765/?k=<read-only key>&p=<project, or *>#t3progress
+```
+
+In the conversation the address is replaced by the live progress, with **Stop following** next to it (also in the thread's menu). The browser asks the Board itself each minute, at that address or at the one by which it reaches the T3 Code machine. Set `board.host: network` in `chantier.yaml` to see it from another computer. Only private network addresses are followed, a key that can act is refused, and a page on HTTPS cannot read a Board on HTTP.
+
 ### Conversation resources
 
 A paperclip above the message box, on the right, opens a bubble that lists the files and pages it produced, plus links you add yourself. Turn it on in **Settings → Labs → Beta → Conversation resources**. It is not the paperclip of the message box, which sends files to the agent. Kept on your device: agents cannot attach links, since that would need a server change.
