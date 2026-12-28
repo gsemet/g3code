@@ -24,6 +24,7 @@ export type ThreadActionMenuId =
   | "turn-into-bot"
   | "bot-to-pin"
   | "change-bot-avatar"
+  | "stop-following-progress"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -143,6 +144,8 @@ export interface ThreadActionMenuState {
   readonly pinnedIcon?: { readonly custom: boolean } | undefined;
   /** Whether the thread is shown as a bot; absent while bots are turned off. */
   readonly isBot?: boolean | undefined;
+  /** Whether the thread shows the progress of a board. */
+  readonly followsProgress?: boolean | undefined;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
@@ -203,6 +206,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "reset-pin-icon",
     "bot-to-pin",
     "change-bot-avatar",
+    "stop-following-progress",
     "find",
     "organize",
     "hand-off",
@@ -420,15 +424,24 @@ function pinnedIconMenuItems(
 
 /** A thread is normal, pinned or a bot: each state offers the two others. */
 function pinMenuItems(
-  state: Pick<ThreadActionMenuState, "isPinned" | "isBot">,
+  state: Pick<ThreadActionMenuState, "isPinned" | "isBot" | "followsProgress">,
   labels: { readonly pin: string; readonly unpin: string },
   resolve: MessageResolver,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  const stopFollowing = state.followsProgress
+    ? [
+        {
+          id: "stop-following-progress" as const,
+          label: resolve(msg("Stop following progress")),
+        },
+      ]
+    : [];
   if (state.isBot) {
     return [
       { id: "unpin", label: resolve(msg("Remove from bots")), icon: "pin-off" },
       { id: "bot-to-pin", label: labels.pin, icon: "pin" },
       { id: "change-bot-avatar", label: resolve(msg("Change avatar…")), icon: "bot" },
+      ...stopFollowing,
     ];
   }
   return [
@@ -438,6 +451,7 @@ function pinMenuItems(
     ...(state.isBot === false
       ? [{ id: "turn-into-bot" as const, label: resolve(msg("Turn into bot")), icon: "bot" }]
       : []),
+    ...stopFollowing,
   ];
 }
 
